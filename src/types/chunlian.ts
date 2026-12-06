@@ -21,6 +21,10 @@ export type LayoutDirection = "traditional" | "modern";
 
 export type PreviewSceneMode = "door-scene" | "print-sheet";
 
+export type DoorSceneVariant = "palace" | "jiangnan-snow" | "courtyard";
+
+export type PrintSheetVariant = "brocade" | "shanshui" | "qingming";
+
 export interface CoupletConfig {
   upperLine: string;
   lowerLine: string;
@@ -39,7 +43,14 @@ export interface CoupletConfig {
 
 export interface CoupletPreset {
   id: string;
-  category: "丁未羊年" | "经典迎春" | "书香雅居" | "乔迁纳福" | "商铺兴隆";
+  category:
+    | "丁未羊年"
+    | "经典迎春"
+    | "平安喜乐"
+    | "新潮逗趣"
+    | "书香雅居"
+    | "乔迁纳福"
+    | "商铺兴隆";
   title: string;
   upperLine: string;
   lowerLine: string;

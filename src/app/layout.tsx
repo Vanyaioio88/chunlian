@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "麦芽糖对联工作室 · 隶楷春联图片生成与定制",
+  title: "麦芽糖 · 墨韵对联 — 隶楷春联在线书写与图片生成",
   description:
-    "麦芽糖旗下以隶书、楷书为魂的新春春联设计与定制工作室，支持实时预览、高清图片导出及轻量定制下单。",
+    "麦芽糖 · 墨韵对联，以隶书、楷书为魂的新春春联在线设计与生成工具，支持门扉实景预览、实时改字与高清图片导出。",
 };
 
 export default function RootLayout({

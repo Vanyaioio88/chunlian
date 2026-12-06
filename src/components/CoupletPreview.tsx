@@ -9,7 +9,6 @@ import {
   Loader2,
   MousePointerClick,
   Shuffle,
-  ShoppingBag,
   X,
 } from "lucide-react";
 import {
@@ -26,16 +25,83 @@ import {
 } from "@/lib/couplet-canvas";
 import type {
   CoupletConfig,
+  DoorSceneVariant,
   FuStyleId,
   PreviewSceneMode,
+  PrintSheetVariant,
 } from "@/types/chunlian";
+
+const DOOR_SCENE_OPTIONS: {
+  id: DoorSceneVariant;
+  label: string;
+  bgImage: string;
+}[] = [
+  {
+    id: "jiangnan-snow",
+    label: "江南瑞雪",
+    bgImage: "/images/door-jiangnan-snow.jpg",
+  },
+  { id: "palace", label: "故宫朱门", bgImage: "/images/door-palace.jpg" },
+  { id: "courtyard", label: "四合院暖灯", bgImage: "/images/door-courtyard.jpg" },
+];
+
+const PRINT_SHEET_OPTIONS: {
+  id: PrintSheetVariant;
+  label: string;
+  bgImage: string;
+}[] = [
+  {
+    id: "qingming",
+    label: "清明上河",
+    bgImage: "/images/print-sheet-qingming.jpg",
+  },
+  { id: "brocade", label: "祥云绫裱", bgImage: "/images/print-sheet-bg.jpg" },
+  {
+    id: "shanshui",
+    label: "水墨山水",
+    bgImage: "/images/print-sheet-shanshui.jpg",
+  },
+];
+
+const SNOW_FLAKES = [
+  { left: 6, size: 3.5, opacity: 0.45, duration: 13.5, delay: -2.1, sway: 14, drift: -8, blur: 0.6 },
+  { left: 13, size: 5, opacity: 0.62, duration: 10.8, delay: -6.4, sway: -16, drift: 10, blur: 0.2 },
+  { left: 21, size: 2.8, opacity: 0.36, duration: 16.2, delay: -11.0, sway: 10, drift: -6, blur: 1.0 },
+  { left: 28, size: 4.2, opacity: 0.54, duration: 12.4, delay: -4.2, sway: -12, drift: 8, blur: 0.4 },
+  { left: 34, size: 3.0, opacity: 0.4, duration: 15.0, delay: -9.5, sway: 15, drift: -10, blur: 0.8 },
+  { left: 41, size: 5.5, opacity: 0.65, duration: 9.8, delay: -1.6, sway: -14, drift: 12, blur: 0.2 },
+  { left: 48, size: 3.2, opacity: 0.38, duration: 14.6, delay: -7.8, sway: 12, drift: -8, blur: 0.9 },
+  { left: 55, size: 4.5, opacity: 0.56, duration: 11.6, delay: -3.3, sway: -18, drift: 9, blur: 0.3 },
+  { left: 62, size: 2.6, opacity: 0.34, duration: 17.4, delay: -13.1, sway: 11, drift: -5, blur: 1.1 },
+  { left: 68, size: 5.2, opacity: 0.64, duration: 10.4, delay: -5.2, sway: -15, drift: 11, blur: 0.2 },
+  { left: 75, size: 3.6, opacity: 0.46, duration: 13.8, delay: -8.7, sway: 16, drift: -9, blur: 0.6 },
+  { left: 82, size: 4.0, opacity: 0.52, duration: 12.2, delay: -2.9, sway: -11, drift: 7, blur: 0.4 },
+  { left: 88, size: 2.8, opacity: 0.38, duration: 15.8, delay: -10.4, sway: 13, drift: -7, blur: 0.9 },
+  { left: 94, size: 4.8, opacity: 0.58, duration: 11.2, delay: -4.8, sway: -14, drift: 8, blur: 0.3 },
+  { left: 18, size: 3.8, opacity: 0.48, duration: 14.2, delay: -12.3, sway: 12, drift: -10, blur: 0.5 },
+  { left: 45, size: 2.8, opacity: 0.35, duration: 16.8, delay: -6.1, sway: -10, drift: 6, blur: 1.0 },
+  { left: 71, size: 4.4, opacity: 0.55, duration: 11.9, delay: -9.0, sway: 14, drift: -8, blur: 0.4 },
+  { left: 91, size: 3.2, opacity: 0.42, duration: 14.8, delay: -1.2, sway: -12, drift: 9, blur: 0.7 },
+] as const;
+
+const QINGMING_RIPPLES = [
+  { top: 10, left: 26, width: 34, height: 1.5, opacity: 0.36, duration: 7.4, delay: -1.2, shift: 7 },
+  { top: 19, left: 48, width: 32, height: 1.5, opacity: 0.4, duration: 8.6, delay: -4.1, shift: -8 },
+  { top: 30, left: 16, width: 42, height: 2, opacity: 0.46, duration: 6.8, delay: -2.5, shift: 10 },
+  { top: 39, left: 42, width: 38, height: 2, opacity: 0.44, duration: 9.2, delay: -5.8, shift: -9 },
+  { top: 49, left: 22, width: 46, height: 2, opacity: 0.5, duration: 7.8, delay: -0.9, shift: 11 },
+  { top: 58, left: 46, width: 40, height: 2, opacity: 0.46, duration: 8.4, delay: -3.7, shift: -10 },
+  { top: 68, left: 14, width: 50, height: 2.5, opacity: 0.52, duration: 7.2, delay: -6.2, shift: 12 },
+  { top: 77, left: 38, width: 48, height: 2.5, opacity: 0.48, duration: 9.5, delay: -2.0, shift: -11 },
+  { top: 86, left: 20, width: 52, height: 2.5, opacity: 0.5, duration: 8.0, delay: -4.9, shift: 10 },
+  { top: 93, left: 44, width: 42, height: 2, opacity: 0.42, duration: 8.8, delay: -1.5, shift: -9 },
+] as const;
 
 interface CoupletPreviewProps {
   config: CoupletConfig;
   onConfigChange: (next: CoupletConfig) => void;
   sceneMode: PreviewSceneMode;
   onSceneModeChange: (mode: PreviewSceneMode) => void;
-  onOpenOrderModal: (previewDataUrl: string) => void;
 }
 
 const REGION_META: Record<
@@ -73,7 +139,6 @@ export function CoupletPreview({
   onConfigChange,
   sceneMode,
   onSceneModeChange,
-  onOpenOrderModal,
 }: CoupletPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -82,13 +147,10 @@ export function CoupletPreview({
   const [activeRegion, setActiveRegion] = useState<CoupletRegionId | null>(
     null
   );
-  const [orderNotice, setOrderNotice] = useState(false);
-
-  useEffect(() => {
-    if (!orderNotice) return;
-    const timer = window.setTimeout(() => setOrderNotice(false), 2200);
-    return () => window.clearTimeout(timer);
-  }, [orderNotice]);
+  const [doorVariant, setDoorVariant] =
+    useState<DoorSceneVariant>("jiangnan-snow");
+  const [printVariant, setPrintVariant] =
+    useState<PrintSheetVariant>("qingming");
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +159,13 @@ export function CoupletPreview({
 
     const delay = hasRenderedOnceRef.current ? 16 : 50;
     const renderTimer = window.setTimeout(() => {
-      renderCoupletCanvas(canvas, config, sceneMode).then(() => {
+      renderCoupletCanvas(
+        canvas,
+        config,
+        sceneMode,
+        doorVariant,
+        printVariant
+      ).then(() => {
         if (!cancelled) {
           hasRenderedOnceRef.current = true;
           setInitialLoading(false);
@@ -109,7 +177,7 @@ export function CoupletPreview({
       cancelled = true;
       window.clearTimeout(renderTimer);
     };
-  }, [config, sceneMode]);
+  }, [config, sceneMode, doorVariant, printVariant]);
 
   useEffect(() => {
     if (!activeRegion) return;
@@ -139,14 +207,17 @@ export function CoupletPreview({
     const safeTitle = (config.horizontalScroll || "春联")
       .trim()
       .replace(/\s+/g, "");
-    link.download = `麦芽糖春联-${safeTitle}-${sceneMode === "door-scene" ? "门扉实景" : "高清平铺"}.png`;
+    const variantLabel =
+      sceneMode === "door-scene"
+        ? (DOOR_SCENE_OPTIONS.find((opt) => opt.id === doorVariant)?.label ??
+          "门扉实景")
+        : (PRINT_SHEET_OPTIONS.find((opt) => opt.id === printVariant)?.label ??
+          "高清平铺");
+    link.download = `麦芽糖春联-${safeTitle}-${variantLabel}.png`;
     link.href = dataUrl;
     link.click();
   };
 
-  const handleOrderClick = () => {
-    setOrderNotice(true);
-  };
 
   const handleShufflePreset = () => {
     const currentIndex = COUPLET_PRESETS.findIndex(
@@ -209,67 +280,184 @@ export function CoupletPreview({
   const activeMeta = activeRegion ? REGION_META[activeRegion] : null;
 
   return (
-    <section className="relative rounded-[26px] border border-[#E0CFB5] bg-[#FCF8F0] p-3.5 shadow-[0_24px_60px_-36px_rgba(92,58,32,0.45)] sm:p-5">
+    <section className="relative rounded-[24px] border border-[#DFCBB0]/85 bg-[#FCF8F0]/84 p-3.5 shadow-[0_24px_60px_-36px_rgba(92,58,32,0.45)] backdrop-blur-md sm:p-5">
+      {/* 古风四角金纹角饰 */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-1.5 rounded-[22px] border border-[#D8C19A]/35"
+        className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 rounded-tl-[6px] border-l-[1.5px] border-t-[1.5px] border-[#C9A45C]/55"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 rounded-tr-[6px] border-r-[1.5px] border-t-[1.5px] border-[#C9A45C]/55"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 rounded-bl-[6px] border-b-[1.5px] border-l-[1.5px] border-[#C9A45C]/55"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 rounded-br-[6px] border-b-[1.5px] border-r-[1.5px] border-[#C9A45C]/55"
       />
       {/* Minimal Top Switch */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-xl border border-[#DED0BA] bg-[#F4ECE0] p-0.5">
-          <button
-            type="button"
-            onClick={() => onSceneModeChange("print-sheet")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-              sceneMode === "print-sheet"
-                ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
-                : "text-[#5E5045] hover:text-[#1F1A17]"
-            }`}
-          >
-            <FileImage className="h-3.5 w-3.5" />
-            <span>平铺大图</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSceneModeChange("door-scene")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-              sceneMode === "door-scene"
-                ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
-                : "text-[#5E5045] hover:text-[#1F1A17]"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>门扉实景</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-[#DED0BA] bg-[#F4ECE0]/85 p-0.5">
+            <button
+              type="button"
+              onClick={() => onSceneModeChange("door-scene")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                sceneMode === "door-scene"
+                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                  : "text-[#5E5045] hover:text-[#1F1A17]"
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>门扉实景</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSceneModeChange("print-sheet")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                sceneMode === "print-sheet"
+                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                  : "text-[#5E5045] hover:text-[#1F1A17]"
+              }`}
+            >
+              <FileImage className="h-3.5 w-3.5" />
+              <span>平铺大图</span>
+            </button>
+          </div>
+
+          {sceneMode === "door-scene" ? (
+            <div className="inline-flex rounded-xl border border-[#DFD1BC] bg-white/80 p-0.5">
+              {DOOR_SCENE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDoorVariant(opt.id)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                    doorVariant === opt.id
+                      ? "bg-[#2E1A14] text-[#FAF5EC] shadow-xs"
+                      : "text-[#6B5A4C] hover:text-[#1F1A17]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="inline-flex rounded-xl border border-[#DFD1BC] bg-white/80 p-0.5">
+              {PRINT_SHEET_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPrintVariant(opt.id)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                    printVariant === opt.id
+                      ? "bg-[#2E1A14] text-[#FAF5EC] shadow-xs"
+                      : "text-[#6B5A4C] hover:text-[#1F1A17]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
           <span className="hidden items-center gap-1 text-xs text-[#8A796B] sm:inline-flex">
             <MousePointerClick className="h-3.5 w-3.5 text-[#B31B1B]/75" />
-            <span>点击图中红联可直接改字</span>
+            <span>点击对联改字</span>
           </span>
           <button
             type="button"
             onClick={handleShufflePreset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD1BC] bg-white px-3 py-1.5 text-xs font-medium text-[#4A3B31] transition-colors hover:border-[#B31B1B]/40 hover:text-[#B31B1B]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD1BC] bg-white/90 px-3 py-1.5 text-xs font-medium text-[#4A3B31] transition-colors hover:border-[#B31B1B]/40 hover:text-[#B31B1B]"
           >
             <Shuffle className="h-3.5 w-3.5" />
-            <span>换一副好联</span>
+            <span>换一副</span>
           </button>
         </div>
       </div>
 
       {/* Hero Artwork Canvas + Clickable Hotspots + Floating Inline Editor */}
       <div
-        className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-[#E5D7C2] bg-[#F1E7D8] p-2.5 sm:p-5"
+        className={`relative flex items-center justify-center overflow-hidden rounded-2xl p-2.5 ring-1 ring-black/8 transition-colors sm:p-5 ${
+          sceneMode === "door-scene"
+            ? doorVariant === "jiangnan-snow"
+              ? "bg-[#EAE5DF]/80"
+              : "bg-[#21100C]/90"
+            : printVariant === "qingming"
+              ? "bg-[#E7D8BC]/75"
+              : "bg-[#F1E7D8]/65"
+        }`}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             setActiveRegion(null);
           }
         }}
       >
+        {/* Frosted-Glass Ambient Side Fill (matches active scene) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          <div
+            className="h-full w-full scale-105 bg-cover bg-center blur-md saturate-120 transition-all duration-500"
+            style={{
+              backgroundImage: `url("${
+                sceneMode === "door-scene"
+                  ? (DOOR_SCENE_OPTIONS.find((opt) => opt.id === doorVariant)
+                      ?.bgImage ?? "/images/door-palace.jpg")
+                  : (PRINT_SHEET_OPTIONS.find((opt) => opt.id === printVariant)
+                      ?.bgImage ?? "/images/print-sheet-bg.jpg")
+              }")`,
+            }}
+          />
+          <div
+            className={`absolute inset-0 backdrop-blur-[3px] transition-colors duration-500 ${
+              sceneMode === "door-scene"
+                ? doorVariant === "jiangnan-snow"
+                  ? "bg-[#F6F1EA]/24"
+                  : "bg-[#1D0E0A]/26"
+                : printVariant === "qingming"
+                  ? "bg-[#EADCC2]/24"
+                  : "bg-[#F7F0E4]/24"
+            }`}
+          />
+        </div>
+
+        {/* Subtle Localized Snowfall (Jiangnan Snow scene only) */}
+        {sceneMode === "door-scene" && doorVariant === "jiangnan-snow" && (
+          <div
+            aria-hidden
+            className="gentle-snow-layer pointer-events-none absolute inset-0 z-[15] overflow-hidden"
+          >
+            {SNOW_FLAKES.map((flake, idx) => (
+              <span
+                key={idx}
+                className="gentle-snow-flake"
+                style={
+                  {
+                    left: `${flake.left}%`,
+                    width: `${flake.size}px`,
+                    height: `${flake.size}px`,
+                    filter: flake.blur ? `blur(${flake.blur}px)` : undefined,
+                    animationDuration: `${flake.duration}s`,
+                    animationDelay: `${flake.delay}s`,
+                    "--snow-opacity": flake.opacity,
+                    "--snow-sway": `${flake.sway}px`,
+                    "--snow-drift": `${flake.drift}px`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
+
         {initialLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#F1E7D8]/80 backdrop-blur-[1px]">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#F1E7D8]/80 backdrop-blur-[1px]">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF5EC] px-4 py-1.5 text-xs font-medium text-[#4B3B30] shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B31B1B]" />
               <span>研墨渲染中…</span>
@@ -278,12 +466,45 @@ export function CoupletPreview({
         )}
 
         {/* Tightly wrapped canvas container so percentage hotspots align 1:1 */}
-        <div className="relative inline-block max-w-full">
+        <div className="relative z-10 inline-block max-w-full">
           <canvas
             ref={canvasRef}
             onClick={() => setActiveRegion(null)}
-            className="block max-h-[560px] w-auto max-w-full rounded-lg shadow-2xl"
+            className={`block max-h-[560px] w-auto max-w-full rounded-lg shadow-[0_20px_50px_rgba(18,8,5,0.45)] ${
+              sceneMode === "door-scene"
+                ? "ring-1 ring-white/20"
+                : "ring-1 ring-[#D4B684]/45"
+            }`}
           />
+
+          {/* Subtle River Water Shimmer (Qingming scroll only, stays between couplets) */}
+          {!initialLoading &&
+            sceneMode === "print-sheet" &&
+            printVariant === "qingming" && (
+              <div
+                aria-hidden
+                className="qingming-water-layer pointer-events-none absolute bottom-[6%] left-[28%] right-[28%] top-[56%] overflow-hidden"
+              >
+                {QINGMING_RIPPLES.map((ripple, idx) => (
+                  <span
+                    key={idx}
+                    className="qingming-ripple"
+                    style={
+                      {
+                        top: `${ripple.top}%`,
+                        left: `${ripple.left}%`,
+                        width: `${ripple.width}%`,
+                        height: `${ripple.height}px`,
+                        animationDuration: `${ripple.duration}s`,
+                        animationDelay: `${ripple.delay}s`,
+                        "--ripple-opacity": ripple.opacity,
+                        "--ripple-shift": `${ripple.shift}px`,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            )}
 
           {/* Interactive Couplet Scroll Hotspots */}
           {!initialLoading &&
@@ -467,7 +688,7 @@ export function CoupletPreview({
                   }`}
                 >
                   <p
-                    className="w-full text-center text-[13px] font-semibold leading-tight text-[#1F1A17]"
+                    className="w-full text-center text-[15px] font-semibold leading-tight text-[#1F1A17] sm:text-base"
                     style={{
                       fontFamily: font.fontFamily,
                       fontWeight: font.weight,
@@ -587,32 +808,17 @@ export function CoupletPreview({
         </div>
       </div>
 
-      {/* Primary Actions */}
-      <div className="mt-3 flex items-center gap-2.5 sm:justify-end">
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#D4B684] bg-white px-4 py-2.5 text-sm font-medium text-[#4A3828] transition-colors hover:bg-[#F7EFE1] sm:flex-none"
-          >
-            <Download className="h-4 w-4 text-[#9B6B28]" />
-            <span>保存图片</span>
-          </button>
-          <button
-            type="button"
-            aria-disabled="true"
-            onClick={handleOrderClick}
-            className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-[#E6DDD0] px-5 py-2.5 text-sm font-semibold text-[#9A8A7A] sm:flex-none"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span>定制下单</span>
-          </button>
+      {/* Primary Action */}
+      <div className="mt-3 flex items-center justify-end">
+        <button
+          type="button"
+          onClick={handleDownload}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#B31B1B] px-5 py-2.5 text-sm font-semibold text-[#FFF8EE] shadow-sm transition-colors hover:bg-[#991515] sm:w-auto"
+        >
+          <Download className="h-4 w-4" />
+          <span>保存高清图片</span>
+        </button>
       </div>
-
-      {orderNotice && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#1F1A17] px-4 py-2 text-xs font-medium text-[#FAF5EC] shadow-lg">
-          定制下单即将开放，敬请期待
-        </div>
-      )}
     </section>
   );
 }

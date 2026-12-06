@@ -28,6 +28,8 @@ const PRESET_CATEGORIES = [
   "全部",
   "丁未羊年",
   "经典迎春",
+  "平安喜乐",
+  "新潮逗趣",
   "书香雅居",
   "乔迁纳福",
   "商铺兴隆",
@@ -61,7 +63,7 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
       : COUPLET_PRESETS.filter((p) => p.category === selectedCategory);
 
   return (
-    <section className="rounded-2xl border border-[#E2D4BF] bg-[#FCF9F3] shadow-xs">
+    <section className="rounded-2xl border border-[#E2D4BF]/85 bg-[#FCF9F3]/82 shadow-[0_14px_40px_-28px_rgba(92,58,32,0.35)] backdrop-blur-md">
       {/* Studio Controls */}
       <div>
           <div className="flex items-center justify-between border-b border-[#EAE0CE] px-4 pt-2.5">
@@ -71,7 +73,7 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                 onClick={() => setActiveTab("text")}
                 className={`inline-flex items-center gap-1.5 rounded-t-xl px-4 py-2 text-sm font-medium transition-colors ${
                   activeTab === "text"
-                    ? "border border-b-0 border-[#E2D4BF] bg-[#FFFDF9] text-[#B31B1B]"
+                    ? "border border-b-0 border-[#E2D4BF] bg-[#FFFDF9]/90 text-[#B31B1B]"
                     : "text-[#6B5D52] hover:text-[#1F1A17]"
                 }`}
               >
@@ -83,7 +85,7 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                 onClick={() => setActiveTab("seal")}
                 className={`inline-flex items-center gap-1.5 rounded-t-xl px-4 py-2 text-sm font-medium transition-colors ${
                   activeTab === "seal"
-                    ? "border border-b-0 border-[#E2D4BF] bg-[#FFFDF9] text-[#B31B1B]"
+                    ? "border border-b-0 border-[#E2D4BF] bg-[#FFFDF9]/90 text-[#B31B1B]"
                     : "text-[#6B5D52] hover:text-[#1F1A17]"
                 }`}
               >
@@ -102,11 +104,11 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
             </button>
           </div>
 
-          <div className="rounded-b-2xl bg-[#FFFDF9] p-4 sm:p-6">
+          <div className="rounded-b-2xl bg-[#FFFDF9]/85 p-4 sm:p-5">
             {activeTab === "text" && (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {/* Left: Inputs */}
-                <div className="space-y-3.5">
+                <div className="space-y-3.5 rounded-2xl border border-[#EAE0CE] bg-[#FAF5EC]/75 p-4">
                   <p className="text-sm font-semibold text-[#1F1A17]">
                     写对联
                   </p>
@@ -137,50 +139,48 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
-                        横批
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={6}
-                        value={config.horizontalScroll}
-                        onChange={(e) =>
-                          update("horizontalScroll", e.target.value)
-                        }
-                        className="w-full rounded-xl border border-[#DFD1BC] bg-white px-3 py-2 text-sm text-[#1F1A17] outline-none focus:border-[#B31B1B]"
-                      />
-                    </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
+                      横批
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={config.horizontalScroll}
+                      onChange={(e) =>
+                        update("horizontalScroll", e.target.value)
+                      }
+                      className="w-full rounded-xl border border-[#DFD1BC] bg-white px-3 py-2 text-sm text-[#1F1A17] outline-none focus:border-[#B31B1B]"
+                    />
+                  </label>
 
-                    <div>
-                      <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
-                        福字
-                      </span>
-                      <div className="flex items-center gap-4 rounded-xl border border-[#DFD1BC] bg-white px-3 py-2">
-                        {(
-                          [
-                            { id: "upright", label: "正贴" },
-                            { id: "inverted", label: "倒贴" },
-                            { id: "none", label: "不贴" },
-                          ] as { id: FuStyleId; label: string }[]
-                        ).map((opt) => (
-                          <label
-                            key={opt.id}
-                            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#5A4C42]"
-                          >
-                            <input
-                              type="radio"
-                              name="fuStyle"
-                              value={opt.id}
-                              checked={config.fuStyle === opt.id}
-                              onChange={() => update("fuStyle", opt.id)}
-                              className="h-3.5 w-3.5 accent-[#B31B1B]"
-                            />
-                            <span>{opt.label}</span>
-                          </label>
-                        ))}
-                      </div>
+                  <div>
+                    <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
+                      福字
+                    </span>
+                    <div className="flex flex-wrap items-center gap-5 rounded-xl border border-[#DFD1BC] bg-white px-3.5 py-2">
+                      {(
+                        [
+                          { id: "upright", label: "正贴" },
+                          { id: "inverted", label: "倒贴" },
+                          { id: "none", label: "不贴" },
+                        ] as { id: FuStyleId; label: string }[]
+                      ).map((opt) => (
+                        <label
+                          key={opt.id}
+                          className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#5A4C42]"
+                        >
+                          <input
+                            type="radio"
+                            name="fuStyle"
+                            value={opt.id}
+                            checked={config.fuStyle === opt.id}
+                            onChange={() => update("fuStyle", opt.id)}
+                            className="h-3.5 w-3.5 accent-[#B31B1B]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
                     </div>
                   </div>
 
@@ -215,7 +215,7 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                 </div>
 
                 {/* Right: Presets */}
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 rounded-2xl border border-[#E7DAC5] bg-[#F7F0E3]/70 p-4">
                   <p className="text-sm font-semibold text-[#1F1A17]">
                     对联推荐
                   </p>

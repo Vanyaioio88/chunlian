@@ -1,49 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CoupletEditor } from "@/components/CoupletEditor";
 import { CoupletPreview } from "@/components/CoupletPreview";
 import { Navbar } from "@/components/Navbar";
-import { OrderModal } from "@/components/OrderModal";
 import { DEFAULT_COUPLET_CONFIG } from "@/data/couplets";
-import type {
-  CoupletConfig,
-  CoupletOrder,
-  PreviewSceneMode,
-} from "@/types/chunlian";
+import type { CoupletConfig, PreviewSceneMode } from "@/types/chunlian";
 
 export default function StudioHomePage() {
   const [config, setConfig] = useState<CoupletConfig>(DEFAULT_COUPLET_CONFIG);
-  const [sceneMode, setSceneMode] = useState<PreviewSceneMode>("print-sheet");
-  const [orderModalOpen, setOrderModalOpen] = useState(false);
-  const [previewDataUrl, setPreviewDataUrl] = useState("");
-  const [orderCount, setOrderCount] = useState<number>(0);
-
-  useEffect(() => {
-    fetch("/api/orders")
-      .then((r) => r.json())
-      .then((data: { orders?: CoupletOrder[] }) => {
-        if (Array.isArray(data.orders)) {
-          setOrderCount(data.orders.length);
-        }
-      })
-      .catch(() => {
-        // Ignore initial badge fetch error
-      });
-  }, []);
-
-  const handleOpenOrderModal = (dataUrl: string) => {
-    setPreviewDataUrl(dataUrl);
-    setOrderModalOpen(true);
-  };
-
-  const handleOrderCreated = () => {
-    setOrderCount((c) => c + 1);
-  };
+  const [sceneMode, setSceneMode] = useState<PreviewSceneMode>("door-scene");
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar orderCount={orderCount} />
+      <Navbar />
 
       <main className="relative mx-auto w-full max-w-4xl flex-1 space-y-5 px-4 py-5 sm:px-6 sm:py-7">
         <div
@@ -56,7 +26,7 @@ export default function StudioHomePage() {
               className="text-[26px] leading-tight tracking-wide sm:text-[34px]"
               style={{
                 fontFamily: "'MaShanZheng', 'Kaiti SC', 'STKaiti', serif",
-                color: "var(--hero-title)",
+                color: "#B31B1B",
               }}
             >
               把年味，写进红纸里
@@ -65,7 +35,7 @@ export default function StudioHomePage() {
               className="mt-1.5 text-xs sm:text-sm"
               style={{ color: "var(--hero-muted)" }}
             >
-              选一副好联 · 挑字体纸墨 · 点击红联任意处即可改字
+              选一副好联 · 挑字体纸墨
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-2.5 pb-1 sm:flex">
@@ -87,7 +57,6 @@ export default function StudioHomePage() {
           onConfigChange={setConfig}
           sceneMode={sceneMode}
           onSceneModeChange={setSceneMode}
-          onOpenOrderModal={handleOpenOrderModal}
         />
 
         {/* Progressive-Disclosure Customizer */}
@@ -109,16 +78,8 @@ export default function StudioHomePage() {
           color: "var(--hero-muted)",
         }}
       >
-        麦芽糖对联工作室
+        麦芽糖 · 墨韵对联 @2026
       </footer>
-
-      <OrderModal
-        open={orderModalOpen}
-        onClose={() => setOrderModalOpen(false)}
-        config={config}
-        previewDataUrl={previewDataUrl}
-        onOrderCreated={handleOrderCreated}
-      />
     </div>
   );
 }

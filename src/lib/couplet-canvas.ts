@@ -9,7 +9,9 @@ import type {
   BorderStyleId,
   CalligraphyStyleId,
   CoupletConfig,
+  DoorSceneVariant,
   PreviewSceneMode,
+  PrintSheetVariant,
 } from "@/types/chunlian";
 
 function mulberry32(seed: number) {
@@ -902,23 +904,77 @@ export function getCoupletHotspots(
   return hotspots;
 }
 
-let doorBackdropPromise: Promise<HTMLImageElement | null> | null = null;
+const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
-function loadDoorBackdropImage(): Promise<HTMLImageElement | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  if (doorBackdropPromise) return doorBackdropPromise;
+const DOOR_SCENE_BASE_PATHS: Record<DoorSceneVariant, string[]> = {
+  palace: [
+    "/images/door-palace.jpg",
+    "/images/door-palace.jpeg",
+    "/images/door-palace.png",
+    "/images/door-scene-bg.jpeg",
+  ],
+  "jiangnan-snow": [
+    "/images/door-jiangnan-snow.jpg",
+    "/images/door-jiangnan-snow.jpeg",
+    "/images/door-jiangnan-snow.png",
+    "/images/door-scene-bg.jpeg",
+  ],
+  courtyard: [
+    "/images/door-courtyard.jpg",
+    "/images/door-courtyard.jpeg",
+    "/images/door-courtyard.png",
+    "/images/door-scene-bg.jpeg",
+  ],
+};
 
-  doorBackdropPromise = new Promise((resolve) => {
+const PRINT_SHEET_BG_PATHS: Record<PrintSheetVariant, string[]> = {
+  brocade: [
+    "/images/print-sheet-bg.jpg",
+    "/images/print-sheet-bg.jpeg",
+    "/images/print-sheet-bg.png",
+  ],
+  shanshui: [
+    "/images/print-sheet-shanshui.jpg",
+    "/images/print-sheet-shanshui.jpeg",
+    "/images/print-sheet-shanshui.png",
+    "/images/print-sheet-bg.jpg",
+  ],
+  qingming: [
+    "/images/print-sheet-qingming.jpg",
+    "/images/print-sheet-qingming.jpeg",
+    "/images/print-sheet-qingming.png",
+    "/images/print-sheet-bg.jpg",
+  ],
+};
+
+function loadSingleImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => {
-      doorBackdropPromise = null;
-      resolve(null);
-    };
-    img.src = "/images/door-scene-bg.jpeg";
+    img.onerror = () => resolve(null);
+    img.src = src;
   });
+}
 
-  return doorBackdropPromise;
+function loadCachedBackdrop(
+  cacheKey: string,
+  candidates: string[]
+): Promise<HTMLImageElement | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  const existing = imageCache.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    for (const src of candidates) {
+      const img = await loadSingleImage(src);
+      if (img) return img;
+    }
+    imageCache.delete(cacheKey);
+    return null;
+  })();
+
+  imageCache.set(cacheKey, promise);
+  return promise;
 }
 
 function drawCoverImage(
@@ -948,7 +1004,9 @@ function drawCoverImage(
 export async function renderCoupletCanvas(
   canvas: HTMLCanvasElement,
   config: CoupletConfig,
-  mode: PreviewSceneMode
+  mode: PreviewSceneMode,
+  doorVariant: DoorSceneVariant = "palace",
+  printVariant: PrintSheetVariant = "brocade"
 ): Promise<void> {
   await ensureCalligraphyFontsLoaded();
 
@@ -965,7 +1023,10 @@ export async function renderCoupletCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    const backdropImg = await loadDoorBackdropImage();
+    const backdropImg = await loadCachedBackdrop(
+      `door-${doorVariant}`,
+      DOOR_SCENE_BASE_PATHS[doorVariant]
+    );
     if (backdropImg) {
       drawCoverImage(ctx, backdropImg, width, height);
       const vignette = ctx.createRadialGradient(
@@ -976,8 +1037,13 @@ export async function renderCoupletCanvas(
         height * 0.5,
         width * 0.78
       );
-      vignette.addColorStop(0, "rgba(18, 8, 5, 0.04)");
-      vignette.addColorStop(1, "rgba(18, 8, 5, 0.28)");
+      if (doorVariant === "jiangnan-snow") {
+        vignette.addColorStop(0, "rgba(25, 18, 14, 0.01)");
+        vignette.addColorStop(1, "rgba(25, 18, 14, 0.14)");
+      } else {
+        vignette.addColorStop(0, "rgba(18, 8, 5, 0.03)");
+        vignette.addColorStop(1, "rgba(18, 8, 5, 0.24)");
+      }
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, width, height);
     } else {
@@ -1061,17 +1127,25 @@ export async function renderCoupletCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    // Warm Xuan paper mat background
-    const matGrad = ctx.createLinearGradient(0, 0, 0, height);
-    matGrad.addColorStop(0, "#FAF4EA");
-    matGrad.addColorStop(1, "#EFE5D5");
-    ctx.fillStyle = matGrad;
-    ctx.fillRect(0, 0, width, height);
+    const printBgImg = await loadCachedBackdrop(
+      `print-sheet-${printVariant}`,
+      PRINT_SHEET_BG_PATHS[printVariant]
+    );
+    if (printBgImg) {
+      drawCoverImage(ctx, printBgImg, width, height);
+    } else {
+      // Warm Xuan paper mat fallback
+      const matGrad = ctx.createLinearGradient(0, 0, 0, height);
+      matGrad.addColorStop(0, "#FAF4EA");
+      matGrad.addColorStop(1, "#EFE5D5");
+      ctx.fillStyle = matGrad;
+      ctx.fillRect(0, 0, width, height);
 
-    // Subtle mat border
-    ctx.strokeStyle = "rgba(145, 110, 75, 0.25)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(32, 32, width - 64, height - 64);
+      // Subtle mat border
+      ctx.strokeStyle = "rgba(145, 110, 75, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(32, 32, width - 64, height - 64);
+    }
 
     // Top Horizontal Scroll
     const hpW = 640;
@@ -1144,11 +1218,11 @@ export async function renderCoupletCanvas(
 
     // Subtle bottom studio colophon
     ctx.save();
-    ctx.fillStyle = "rgba(102, 72, 52, 0.72)";
+    ctx.fillStyle = "rgba(86, 58, 38, 0.78)";
     ctx.font = "400 22px 'LXGWWenKai', 'Kaiti SC', serif";
     ctx.textAlign = "center";
     ctx.fillText(
-      `麦芽糖对联工作室 · ${fontMeta.name} · ${paper.name} · ${
+      `麦芽糖 · 墨韵对联 · ${fontMeta.name} · ${paper.name} · ${
         isTraditional ? "传统右起" : "现代左起"
       }`,
       width / 2,

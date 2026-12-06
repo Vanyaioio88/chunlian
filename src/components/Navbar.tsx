@@ -1,16 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Brush, ClipboardList } from "lucide-react";
 
-interface NavbarProps {
-  orderCount?: number;
-}
-
-export function Navbar({ orderCount }: NavbarProps) {
-  const pathname = usePathname();
-
+export function Navbar() {
   return (
     <header
       className="sticky top-0 z-30 border-b backdrop-blur-md"
@@ -22,54 +12,82 @@ export function Navbar({ orderCount }: NavbarProps) {
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5 sm:px-6">
         <Link href="/" className="group flex items-center gap-2.5">
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-[#D4A754]/50 shadow-xs transition-transform group-hover:scale-105"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D4A754]/60 shadow-xs transition-transform group-hover:scale-105"
             style={{
-              backgroundColor: "var(--logo-bg)",
-              color: "var(--logo-fg)",
+              background:
+                "linear-gradient(145deg, #C32222 0%, #A91717 60%, #8E1212 100%)",
             }}
           >
-            <span
-              className="text-base font-bold"
-              style={{ fontFamily: "'AlimamaDaoLiTi', serif" }}
+            <svg
+              viewBox="0 0 36 36"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-7 w-7"
+              aria-hidden="true"
             >
-              麦
-            </span>
+              {/* 古印双线方框 */}
+              <rect
+                x="2.2"
+                y="2.2"
+                width="31.6"
+                height="31.6"
+                rx="4.8"
+                stroke="#F2D28B"
+                strokeOpacity="0.6"
+                strokeWidth="1"
+              />
+              {/* 潇洒行笔墨韵弧线 */}
+              <path
+                d="M7.5 26.8C12.2 28.4 20.6 28.1 27.6 24.4"
+                stroke="#F5D68E"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+              <path
+                d="M11.8 29.4C15.8 30.1 21.4 29.5 25.4 27.6"
+                stroke="#F5D68E"
+                strokeOpacity="0.55"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+              {/* 毛笔竹管笔杆 */}
+              <path
+                d="M27.4 7.6L16.2 18.8"
+                stroke="#FDF2DC"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+              {/* 鎏金笔斗 */}
+              <path
+                d="M17.2 17.8L14.8 20.2"
+                stroke="#F2D28B"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+              />
+              {/* 饱墨毛笔笔锋 */}
+              <path
+                d="M14.4 20.6C12.3 21.1 10.6 22.8 9.6 25.4C12.2 24.4 13.9 22.7 14.4 20.6Z"
+                fill="#FDF2DC"
+              />
+              {/* 笔端微金星点 */}
+              <circle
+                cx="28.2"
+                cy="11.8"
+                r="1.1"
+                fill="#F5D68E"
+                fillOpacity="0.85"
+              />
+            </svg>
           </div>
           <div className="flex items-baseline gap-2">
             <h1
               className="text-base font-semibold tracking-wide sm:text-lg"
               style={{ color: "var(--hero-title)" }}
             >
-              麦芽糖对联工作室
+              麦芽糖 · 墨韵对联
             </h1>
           </div>
         </Link>
-
-        <nav className="flex items-center gap-1.5">
-          <Link
-            href="/"
-            data-active={pathname === "/"}
-            className="nav-link inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium"
-          >
-            <Brush className="h-3.5 w-3.5" />
-            <span>写对联</span>
-          </Link>
-          <Link
-            href="/orders"
-            aria-disabled="true"
-            tabIndex={-1}
-            className="pointer-events-none inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium opacity-45"
-            style={{ color: "var(--nav-fg)" }}
-          >
-            <ClipboardList className="h-3.5 w-3.5" />
-            <span>定制订单</span>
-            {typeof orderCount === "number" && orderCount > 0 && (
-              <span className="nav-badge ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] leading-none">
-                {orderCount}
-              </span>
-            )}
-          </Link>
-        </nav>
       </div>
     </header>
   );
