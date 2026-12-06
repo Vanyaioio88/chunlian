@@ -202,7 +202,7 @@ export function CoupletPreview({
   const activeMeta = activeRegion ? REGION_META[activeRegion] : null;
 
   return (
-    <section className="rounded-3xl border border-[#E2D4BF] bg-[#FCF9F3] p-3.5 shadow-sm sm:p-5">
+    <section className="rounded-3xl border border-[#E2D4BF]/85 bg-[#FCF9F3]/85 p-3.5 shadow-[0_10px_36px_rgba(68,42,24,0.08)] backdrop-blur-md sm:p-5">
       {/* Minimal Top Switch */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-xl border border-[#DED0BA] bg-[#F4ECE0] p-0.5">

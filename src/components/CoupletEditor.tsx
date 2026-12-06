@@ -70,7 +70,7 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
       : COUPLET_PRESETS.filter((p) => p.category === selectedCategory);
 
   return (
-    <section className="rounded-2xl border border-[#E2D4BF] bg-[#FCF9F3] shadow-xs">
+    <section className="rounded-2xl border border-[#E2D4BF]/85 bg-[#FCF9F3]/85 shadow-[0_6px_24px_rgba(68,42,24,0.05)] backdrop-blur-md">
       {/* Collapsed Summary Toggle Bar */}
       <button
         type="button"

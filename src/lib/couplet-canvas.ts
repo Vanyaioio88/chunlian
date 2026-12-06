@@ -745,6 +745,49 @@ export function getCoupletHotspots(
   return hotspots;
 }
 
+let doorBackdropPromise: Promise<HTMLImageElement | null> | null = null;
+
+function loadDoorBackdropImage(): Promise<HTMLImageElement | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (doorBackdropPromise) return doorBackdropPromise;
+
+  doorBackdropPromise = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      doorBackdropPromise = null;
+      resolve(null);
+    };
+    img.src = "/images/door-scene-bg.jpeg";
+  });
+
+  return doorBackdropPromise;
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetW: number,
+  targetH: number
+) {
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const targetRatio = targetW / targetH;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imgRatio > targetRatio) {
+    sw = img.naturalHeight * targetRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / targetRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+}
+
 export async function renderCoupletCanvas(
   canvas: HTMLCanvasElement,
   config: CoupletConfig,
@@ -765,7 +808,24 @@ export async function renderCoupletCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    drawDoorBackdrop(ctx, width, height);
+    const backdropImg = await loadDoorBackdropImage();
+    if (backdropImg) {
+      drawCoverImage(ctx, backdropImg, width, height);
+      const vignette = ctx.createRadialGradient(
+        width / 2,
+        height * 0.48,
+        width * 0.25,
+        width / 2,
+        height * 0.5,
+        width * 0.78
+      );
+      vignette.addColorStop(0, "rgba(18, 8, 5, 0.04)");
+      vignette.addColorStop(1, "rgba(18, 8, 5, 0.28)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      drawDoorBackdrop(ctx, width, height);
+    }
 
     // Horizontal Scroll (横批)
     const hpW = 540;
