@@ -65,7 +65,8 @@ export function OrderModal({
   const totalPrice = unitPrice * spec.quantity;
 
   const fontName =
-    FONT_STYLE_OPTIONS.find((f) => f.id === config.fontStyle)?.name ?? "隶书";
+    FONT_STYLE_OPTIONS.find((f) => f.id === config.fontStyle)?.name ??
+    "曹全碑隶书";
   const paperName =
     PAPER_STYLE_OPTIONS.find((p) => p.id === config.paperStyle)?.name ?? "洒金红";
   const inkName =
@@ -124,7 +125,7 @@ export function OrderModal({
     const sizeName =
       SIZE_OPTIONS.find((s) => s.id === createdOrder.spec.sizeSpec)?.name ?? "";
     const text = [
-      `【麦芽糖春联工作室定制单 ${createdOrder.id}】`,
+      `【麦芽糖对联工作室定制单 ${createdOrder.id}】`,
       `上联：${createdOrder.config.upperLine}`,
       `下联：${createdOrder.config.lowerLine}`,
       `横批：${createdOrder.config.horizontalScroll}`,
@@ -199,7 +200,7 @@ export function OrderModal({
                     {createdOrder.config.lowerLine}
                   </p>
                   <p>
-                    书体与纸墨：{fontName} · {paperName} · {inkName}
+                    字体与纸墨：{fontName} · {paperName} · {inkName}
                   </p>
                   <p>
                     工艺与数量：

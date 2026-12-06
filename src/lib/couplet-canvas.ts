@@ -250,10 +250,11 @@ function drawCalligraphyChar(
   cy: number,
   fontSize: number,
   fontFamily: string,
-  ink: InkColorOption
+  ink: InkColorOption,
+  weight = 400
 ) {
   ctx.save();
-  ctx.font = `400 ${fontSize}px ${fontFamily}`;
+  ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
@@ -407,7 +408,8 @@ function drawVerticalCoupletScroll(
       cy,
       baseFontSize,
       fontMeta.canvasFontFamily,
-      ink
+      ink,
+      fontMeta.weight
     );
   });
 
@@ -487,7 +489,8 @@ function drawHorizontalScroll(
       y + h / 2,
       fontSize,
       fontMeta.canvasFontFamily,
-      ink
+      ink,
+      fontMeta.weight
     );
   });
 }
@@ -529,7 +532,94 @@ function drawFuDiamond(
 
   const fuChar = Array.from(config.fuChar.trim())[0] || "福";
   const fontSize = side * 0.72 * fontMeta.letterScale;
-  drawCalligraphyChar(ctx, fuChar, 0, 2, fontSize, fontMeta.canvasFontFamily, ink);
+  drawCalligraphyChar(
+    ctx,
+    fuChar,
+    0,
+    2,
+    fontSize,
+    fontMeta.canvasFontFamily,
+    ink,
+    fontMeta.weight
+  );
+
+  ctx.restore();
+}
+
+function drawLantern(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number
+) {
+  ctx.save();
+
+  // Hanging cord
+  ctx.strokeStyle = "rgba(120, 78, 48, 0.55)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, cy - radius - 8);
+  ctx.stroke();
+
+  // Warm daylight halo
+  const halo = ctx.createRadialGradient(cx, cy, radius * 0.4, cx, cy, radius * 2.1);
+  halo.addColorStop(0, "rgba(255, 186, 120, 0.28)");
+  halo.addColorStop(0.6, "rgba(255, 186, 120, 0.09)");
+  halo.addColorStop(1, "rgba(255, 186, 120, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lantern body
+  const body = ctx.createRadialGradient(
+    cx - radius * 0.3,
+    cy - radius * 0.35,
+    radius * 0.15,
+    cx,
+    cy,
+    radius * 1.15
+  );
+  body.addColorStop(0, "#FF8A5C");
+  body.addColorStop(0.55, "#EF4A32");
+  body.addColorStop(1, "#C9261C");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, radius, radius * 1.08, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bamboo ribs
+  ctx.strokeStyle = "rgba(140, 24, 18, 0.28)";
+  ctx.lineWidth = 1.2;
+  for (const t of [-0.55, 0, 0.55]) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.abs(radius * t) + radius * 0.08, radius * 1.08, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx - radius, cy);
+  ctx.lineTo(cx + radius, cy);
+  ctx.stroke();
+
+  // Gold caps
+  ctx.fillStyle = "#E7B65A";
+  ctx.fillRect(cx - radius * 0.42, cy - radius * 1.14, radius * 0.84, radius * 0.2);
+  ctx.fillRect(cx - radius * 0.42, cy + radius * 0.94, radius * 0.84, radius * 0.2);
+  ctx.strokeStyle = "rgba(120, 78, 32, 0.45)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx - radius * 0.42, cy - radius * 1.14, radius * 0.84, radius * 0.2);
+  ctx.strokeRect(cx - radius * 0.42, cy + radius * 0.94, radius * 0.84, radius * 0.2);
+
+  // Tassel
+  ctx.strokeStyle = "rgba(214, 60, 40, 0.75)";
+  ctx.lineWidth = 1.4;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i * 2.6, cy + radius * 1.14);
+    ctx.lineTo(cx + i * 3.4, cy + radius * 1.55);
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -539,28 +629,45 @@ function drawDoorBackdrop(
   w: number,
   h: number
 ) {
-  // Warm antique plaster & timber courtyard wall backdrop
+  // Sunlit courtyard wall in warm plaster tones
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, "#2C1814");
-  bg.addColorStop(0.5, "#23120F");
-  bg.addColorStop(1, "#190C0A");
+  bg.addColorStop(0, "#FBF4E7");
+  bg.addColorStop(0.5, "#F1E5D1");
+  bg.addColorStop(1, "#E3D1B4");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle warm lantern ambiance glow
-  const glow = ctx.createRadialGradient(
-    w / 2,
-    h * 0.28,
-    40,
-    w / 2,
-    h * 0.42,
-    w * 0.7
+  // Soft morning bloom from upper-left
+  const sun = ctx.createRadialGradient(
+    w * 0.26,
+    h * 0.06,
+    24,
+    w * 0.3,
+    h * 0.24,
+    w * 0.78
   );
-  glow.addColorStop(0, "rgba(195, 72, 45, 0.22)");
-  glow.addColorStop(0.55, "rgba(120, 35, 22, 0.08)");
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = glow;
+  sun.addColorStop(0, "rgba(255, 250, 234, 0.95)");
+  sun.addColorStop(0.42, "rgba(255, 238, 202, 0.42)");
+  sun.addColorStop(1, "rgba(255, 238, 202, 0)");
+  ctx.fillStyle = sun;
   ctx.fillRect(0, 0, w, h);
+
+  // Gentle plaster grain
+  const rand = mulberry32(2026);
+  for (let i = 0; i < 1600; i++) {
+    const px = rand() * w;
+    const py = rand() * h;
+    ctx.fillStyle =
+      rand() > 0.5 ? "rgba(255, 255, 255, 0.12)" : "rgba(154, 120, 86, 0.06)";
+    ctx.fillRect(px, py, 1.2, 1.2);
+  }
+
+  // Soft shading toward the ground line
+  const shade = ctx.createLinearGradient(0, h * 0.55, 0, h);
+  shade.addColorStop(0, "rgba(126, 92, 60, 0)");
+  shade.addColorStop(1, "rgba(126, 92, 60, 0.13)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, h * 0.55, w, h * 0.45);
 
   // Central wooden door panel
   const doorW = w * 0.56;
@@ -569,54 +676,104 @@ function drawDoorBackdrop(
   const doorH = h * 0.76;
 
   // Door frame lintel
-  ctx.fillStyle = "#3E2019";
+  const lintel = ctx.createLinearGradient(0, doorY - 26, 0, doorY + 4);
+  lintel.addColorStop(0, "#BC8559");
+  lintel.addColorStop(1, "#9A6742");
+  ctx.fillStyle = lintel;
   ctx.fillRect(doorX - 38, doorY - 26, doorW + 76, 30);
-  ctx.strokeStyle = "rgba(218, 170, 96, 0.22)";
+  ctx.fillStyle = "rgba(255, 242, 218, 0.4)";
+  ctx.fillRect(doorX - 38, doorY - 26, doorW + 76, 4);
+  ctx.strokeStyle = "rgba(122, 81, 50, 0.42)";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(doorX - 38, doorY - 26, doorW + 76, 30);
 
   // Door pillars
-  ctx.fillStyle = "#341913";
+  ctx.fillStyle = "#95603E";
   ctx.fillRect(doorX - 24, doorY, 24, doorH);
   ctx.fillRect(doorX + doorW, doorY, 24, doorH);
+  ctx.fillStyle = "rgba(255, 238, 210, 0.22)";
+  ctx.fillRect(doorX - 24, doorY, 5, doorH);
+  ctx.fillRect(doorX + doorW, doorY, 4, doorH);
 
-  // Inner double-door leaves
+  // Inner double-door leaves in warm polished wood
   const leafGrad = ctx.createLinearGradient(doorX, doorY, doorX + doorW, doorY);
-  leafGrad.addColorStop(0, "#4B1F17");
-  leafGrad.addColorStop(0.495, "#5A241B");
-  leafGrad.addColorStop(0.5, "#1E0A07");
-  leafGrad.addColorStop(0.505, "#5A241B");
-  leafGrad.addColorStop(1, "#4B1F17");
+  leafGrad.addColorStop(0, "#B87C59");
+  leafGrad.addColorStop(0.46, "#C88E67");
+  leafGrad.addColorStop(0.5, "#8B5538");
+  leafGrad.addColorStop(0.54, "#C88E67");
+  leafGrad.addColorStop(1, "#B87C59");
   ctx.fillStyle = leafGrad;
   ctx.fillRect(doorX, doorY, doorW, doorH);
 
   // Subtle wooden vertical planks
-  ctx.strokeStyle = "rgba(25, 8, 5, 0.25)";
-  ctx.lineWidth = 1;
   for (let i = 1; i < 8; i++) {
     if (i === 4) continue;
     const px = doorX + (doorW / 8) * i;
+    ctx.strokeStyle = "rgba(255, 236, 208, 0.18)";
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(px, doorY);
     ctx.lineTo(px, doorY + doorH);
     ctx.stroke();
   }
 
+  // Gilt door studs (门钉)
+  const leafW = doorW / 2;
+  for (const leafX of [doorX, doorX + leafW]) {
+    for (let col = 0; col < 4; col++) {
+      const sx = leafX + leafW * (0.17 + col * 0.22);
+      for (let row = 0; row < 7; row++) {
+        const sy = doorY + doorH * (0.09 + row * 0.135);
+        ctx.fillStyle = "#D9A54F";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 240, 200, 0.75)";
+        ctx.beginPath();
+        ctx.arc(sx - 1.4, sy - 1.4, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
   // Brass door knockers (门环)
   const ringY = doorY + doorH * 0.54;
   for (const rx of [w / 2 - 42, w / 2 + 42]) {
     ctx.save();
-    ctx.strokeStyle = "rgba(225, 178, 92, 0.55)";
-    ctx.fillStyle = "rgba(210, 158, 72, 0.45)";
+    ctx.fillStyle = "rgba(224, 172, 87, 0.55)";
+    ctx.beginPath();
+    ctx.arc(rx, ringY - 12, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#F0CB88";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(rx, ringY - 12, 8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(rx, ringY + 6, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 244, 214, 0.65)";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(rx, ringY + 6, 15, 0, Math.PI * 2);
+    ctx.arc(rx, ringY + 6, 12, Math.PI * 0.9, Math.PI * 1.7);
     ctx.stroke();
     ctx.restore();
   }
+
+  // Festive lanterns on both sides of the doorway
+  drawLantern(ctx, doorX - 96, 226, 34);
+  drawLantern(ctx, doorX + doorW + 96, 226, 34);
+
+  // Stone threshold at the bottom
+  const stepY = h - 54;
+  const step = ctx.createLinearGradient(0, stepY, 0, h);
+  step.addColorStop(0, "#DCCCB2");
+  step.addColorStop(1, "#C6B092");
+  ctx.fillStyle = step;
+  ctx.fillRect(0, stepY, w, 54);
+  ctx.strokeStyle = "rgba(255, 250, 238, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, stepY);
+  ctx.lineTo(w, stepY);
+  ctx.stroke();
 }
 
 export type CoupletRegionId = "upper" | "lower" | "horizontal" | "fu";
@@ -643,9 +800,9 @@ export function getCoupletHotspots(
     const h = 1480;
     const scrollW = 166;
     const scrollH = 1040;
-    const scrollY = 305;
-    const leftX = 112;
-    const rightX = w - 112 - scrollW;
+    const scrollY = Math.round(h * 0.24) - 26;
+    const leftX = 74;
+    const rightX = w - 74 - scrollW;
     const upperX = isTraditional ? rightX : leftX;
     const lowerX = isTraditional ? leftX : rightX;
 
@@ -788,9 +945,9 @@ export async function renderCoupletCanvas(
     // Vertical Couplet Scrolls (上联 & 下联)
     const scrollW = 166;
     const scrollH = 1040;
-    const scrollY = 305;
-    const leftX = 112;
-    const rightX = width - 112 - scrollW;
+    const scrollY = Math.round(height * 0.24) - 26;
+    const leftX = 74;
+    const rightX = width - 74 - scrollW;
 
     const isTraditional = config.layoutDirection === "traditional";
     const upperX = isTraditional ? rightX : leftX;
@@ -931,7 +1088,7 @@ export async function renderCoupletCanvas(
     ctx.font = "400 22px 'LXGWWenKai', 'Kaiti SC', serif";
     ctx.textAlign = "center";
     ctx.fillText(
-      `麦芽糖春联工作室 (maltose.cc) · ${fontMeta.name} · ${paper.name} · ${
+      `麦芽糖对联工作室 · ${fontMeta.name} · ${paper.name} · ${
         isTraditional ? "传统右起" : "现代左起"
       }`,
       width / 2,

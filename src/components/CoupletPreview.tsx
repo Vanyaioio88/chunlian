@@ -13,8 +13,10 @@ import {
   X,
 } from "lucide-react";
 import {
+  BORDER_STYLE_OPTIONS,
   COUPLET_PRESETS,
   FONT_STYLE_OPTIONS,
+  INK_COLOR_OPTIONS,
   PAPER_STYLE_OPTIONS,
 } from "@/data/couplets";
 import {
@@ -80,6 +82,13 @@ export function CoupletPreview({
   const [activeRegion, setActiveRegion] = useState<CoupletRegionId | null>(
     null
   );
+  const [orderNotice, setOrderNotice] = useState(false);
+
+  useEffect(() => {
+    if (!orderNotice) return;
+    const timer = window.setTimeout(() => setOrderNotice(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [orderNotice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,9 +145,7 @@ export function CoupletPreview({
   };
 
   const handleOrderClick = () => {
-    const canvas = canvasRef.current;
-    const dataUrl = canvas ? canvas.toDataURL("image/png") : "";
-    onOpenOrderModal(dataUrl);
+    setOrderNotice(true);
   };
 
   const handleShufflePreset = () => {
@@ -202,33 +209,37 @@ export function CoupletPreview({
   const activeMeta = activeRegion ? REGION_META[activeRegion] : null;
 
   return (
-    <section className="rounded-3xl border border-[#E2D4BF] bg-[#FCF9F3] p-3.5 shadow-sm sm:p-5">
+    <section className="relative rounded-[26px] border border-[#E0CFB5] bg-[#FCF8F0] p-3.5 shadow-[0_24px_60px_-36px_rgba(92,58,32,0.45)] sm:p-5">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-1.5 rounded-[22px] border border-[#D8C19A]/35"
+      />
       {/* Minimal Top Switch */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-xl border border-[#DED0BA] bg-[#F4ECE0] p-0.5">
           <button
             type="button"
-            onClick={() => onSceneModeChange("door-scene")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-              sceneMode === "door-scene"
-                ? "bg-[#1F1A17] text-[#FAF5EC] shadow-xs"
-                : "text-[#5E5045] hover:text-[#1F1A17]"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>门扉实景</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onSceneModeChange("print-sheet")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
               sceneMode === "print-sheet"
-                ? "bg-[#1F1A17] text-[#FAF5EC] shadow-xs"
+                ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
                 : "text-[#5E5045] hover:text-[#1F1A17]"
             }`}
           >
             <FileImage className="h-3.5 w-3.5" />
             <span>平铺大图</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSceneModeChange("door-scene")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              sceneMode === "door-scene"
+                ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                : "text-[#5E5045] hover:text-[#1F1A17]"
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>门扉实景</span>
           </button>
         </div>
 
@@ -250,7 +261,7 @@ export function CoupletPreview({
 
       {/* Hero Artwork Canvas + Clickable Hotspots + Floating Inline Editor */}
       <div
-        className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-[#E5D7C2] bg-[#21100C] p-2.5 sm:p-5"
+        className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-[#E5D7C2] bg-[#F1E7D8] p-2.5 sm:p-5"
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             setActiveRegion(null);
@@ -258,7 +269,7 @@ export function CoupletPreview({
         }}
       >
         {initialLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#21100C]/60 backdrop-blur-[1px]">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#F1E7D8]/80 backdrop-blur-[1px]">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF5EC] px-4 py-1.5 text-xs font-medium text-[#4B3B30] shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B31B1B]" />
               <span>研墨渲染中…</span>
@@ -432,63 +443,152 @@ export function CoupletPreview({
         )}
       </div>
 
-      {/* Lightweight Quick Control Bar */}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Quick Font & Paper Swatches */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#E4D7C3] bg-[#F6EFE3] p-1">
+      {/* Font & Paper Controls */}
+      <div className="mt-4 space-y-4 rounded-2xl border border-[#E7DBC8] bg-[#FFFDF9] p-3.5 sm:p-4">
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold text-[#2E241E]">
+            字体
+          </p>
+          <div className="grid grid-cols-5 gap-1.5">
             {FONT_STYLE_OPTIONS.map((font) => {
               const active = config.fontStyle === font.id;
               return (
                 <button
                   key={font.id}
                   type="button"
+                  title={font.name}
                   onClick={() =>
                     onConfigChange({ ...config, fontStyle: font.id })
                   }
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`flex items-center justify-center rounded-xl border px-1 py-2.5 text-center transition-all ${
                     active
-                      ? "bg-[#B31B1B] text-white shadow-xs"
-                      : "text-[#5D4F44] hover:text-[#1F1A17]"
+                      ? "border-[#B31B1B] bg-[#B31B1B]/5"
+                      : "border-[#E6D9C5] bg-white hover:border-[#CCA872]"
                   }`}
                 >
-                  {font.name
-                    .replace("古风", "")
-                    .replace("传统", "")
-                    .replace("清雅", "")
-                    .replace("行楷", "") || font.name}
+                  <p
+                    className="w-full text-center text-[13px] font-semibold leading-tight text-[#1F1A17]"
+                    style={{
+                      fontFamily: font.fontFamily,
+                      fontWeight: font.weight,
+                    }}
+                  >
+                    {font.name}
+                  </p>
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-1.5" title="纸面风格">
-            {PAPER_STYLE_OPTIONS.map((paper) => {
-              const active = config.paperStyle === paper.id;
-              return (
-                <button
-                  key={paper.id}
-                  type="button"
-                  title={paper.name}
-                  onClick={() =>
-                    onConfigChange({ ...config, paperStyle: paper.id })
-                  }
-                  className={`h-6 w-6 rounded-full border transition-transform ${
-                    active
-                      ? "scale-110 border-[#1F1A17] ring-2 ring-[#B31B1B]/35"
-                      : "border-black/15 hover:scale-105"
-                  }`}
-                  style={{
-                    background: `linear-gradient(150deg, ${paper.gradientTop}, ${paper.gradientBottom})`,
-                  }}
-                />
               );
             })}
           </div>
         </div>
 
-        {/* Primary Actions */}
-        <div className="flex items-center gap-2.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-[#2E241E]">
+              纸张底纹
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {PAPER_STYLE_OPTIONS.map((paper) => {
+                const active = config.paperStyle === paper.id;
+                return (
+                  <button
+                    key={paper.id}
+                    type="button"
+                    title={paper.name}
+                    aria-label={`纸张底纹：${paper.name}`}
+                    onClick={() =>
+                      onConfigChange({ ...config, paperStyle: paper.id })
+                    }
+                    className={`h-8 w-8 rounded-md border transition-all ${
+                      active
+                        ? "scale-105 border-[#B31B1B] ring-2 ring-[#B31B1B]/30"
+                        : "border-black/10 hover:scale-105"
+                    }`}
+                    style={{
+                      backgroundImage: paper.hasGoldSpeckles
+                        ? `radial-gradient(circle, rgba(247, 214, 128, 0.9) 1px, transparent 1.5px), radial-gradient(circle, rgba(247, 214, 128, 0.55) 1px, transparent 1.5px), linear-gradient(150deg, ${paper.gradientTop}, ${paper.gradientBottom})`
+                        : `linear-gradient(150deg, ${paper.gradientTop}, ${paper.gradientBottom})`,
+                      backgroundSize: paper.hasGoldSpeckles
+                        ? "10px 10px, 14px 14px, 100% 100%"
+                        : undefined,
+                      backgroundPosition: paper.hasGoldSpeckles
+                        ? "0 0, 5px 6px, 0 0"
+                        : undefined,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-[#2E241E]">
+              墨色
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {INK_COLOR_OPTIONS.map((ink) => {
+                const active = config.inkColor === ink.id;
+                return (
+                  <button
+                    key={ink.id}
+                    type="button"
+                    title={ink.name}
+                    aria-label={`墨色：${ink.name}`}
+                    onClick={() =>
+                      onConfigChange({ ...config, inkColor: ink.id })
+                    }
+                    className={`h-8 w-8 rounded-full border transition-all ${
+                      active
+                        ? "scale-110 border-[#1F1A17] ring-2 ring-[#B31B1B]/35"
+                        : "border-black/15 hover:scale-105"
+                    }`}
+                    style={{ backgroundColor: ink.swatch }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-[#2E241E]">
+              边框纹饰
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {BORDER_STYLE_OPTIONS.map((border) => {
+                const active = config.borderStyle === border.id;
+                return (
+                  <button
+                    key={border.id}
+                    type="button"
+                    title={border.name}
+                    aria-label={`边框：${border.name}`}
+                    onClick={() =>
+                      onConfigChange({ ...config, borderStyle: border.id })
+                    }
+                    className={`flex h-8 w-8 items-center justify-center rounded-md border bg-white transition-all ${
+                      active
+                        ? "scale-105 border-[#B31B1B] ring-2 ring-[#B31B1B]/30"
+                        : "border-[#E6D9C5] hover:scale-105"
+                    }`}
+                  >
+                    {border.id === "none" ? (
+                      <span className="h-4 w-4 rounded-[2px] border border-dashed border-[#BFAE95]" />
+                    ) : border.id === "gold-line" ? (
+                      <span className="h-4 w-4 rounded-[2px] border-2 border-[#D4AF61]" />
+                    ) : (
+                      <span className="relative h-4 w-4 rounded-[2px] border-2 border-[#D4AF61]">
+                        <span className="absolute inset-[2px] rounded-[1px] border border-[#D4AF61]/70" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Primary Actions */}
+      <div className="mt-3 flex items-center gap-2.5 sm:justify-end">
           <button
             type="button"
             onClick={handleDownload}
@@ -499,14 +599,20 @@ export function CoupletPreview({
           </button>
           <button
             type="button"
+            aria-disabled="true"
             onClick={handleOrderClick}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#B31B1B] px-5 py-2.5 text-sm font-semibold text-[#FFF8EE] shadow-sm transition-colors hover:bg-[#991515] sm:flex-none"
+            className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-[#E6DDD0] px-5 py-2.5 text-sm font-semibold text-[#9A8A7A] sm:flex-none"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>定制下单</span>
           </button>
-        </div>
       </div>
+
+      {orderNotice && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#1F1A17] px-4 py-2 text-xs font-medium text-[#FAF5EC] shadow-lg">
+          定制下单即将开放，敬请期待
+        </div>
+      )}
     </section>
   );
 }

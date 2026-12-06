@@ -39,6 +39,19 @@
   --font-kaishu: "cwTeXQKaiZH";
   --font-wenkai: "LXGWWenKai";
   --font-maobi: "MaShanZheng";
+
+  --hero-title: #221a15;
+  --hero-muted: #82715f;
+  --nav-bg: rgba(251, 246, 236, 0.9);
+  --nav-border: #e5d8c5;
+  --nav-fg: #5c4e43;
+  --nav-hover: #efe5d4;
+  --nav-active-bg: #b31b1b;
+  --nav-active-fg: #fff8ee;
+  --logo-bg: #b31b1b;
+  --logo-fg: #fdf2dc;
+  --footer-bg: rgba(250, 245, 236, 0.75);
+  --footer-border: #decbae;
 }
 
 @theme inline {
@@ -49,13 +62,82 @@
 body {
   background-color: var(--background);
   background-image: radial-gradient(
-      rgba(179, 27, 27, 0.03) 1px,
-      transparent 0
+      circle at 16% 8%,
+      rgba(255, 253, 247, 0.95) 0%,
+      rgba(255, 253, 247, 0) 46%
     ),
-    radial-gradient(rgba(180, 140, 80, 0.04) 1px, transparent 0);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
+    radial-gradient(
+      circle at 84% 92%,
+      rgba(196, 160, 108, 0.16) 0%,
+      rgba(196, 160, 108, 0) 55%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(122, 94, 62, 0.022) 0px,
+      rgba(122, 94, 62, 0.022) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(122, 94, 62, 0.016) 0px,
+      rgba(122, 94, 62, 0.016) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #fbf6ec 0%, #f4ebdd 100%);
   color: var(--foreground);
   font-family: "LXGWWenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     sans-serif;
+}
+
+::selection {
+  background: rgba(179, 27, 27, 0.15);
+  color: #1f1a17;
+}
+
+.hero-wash {
+  background-image: url("/images/ink-mountains.jpg");
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(
+    ellipse 85% 100% at 50% 0%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent 92%
+  );
+  mask-image: radial-gradient(
+    ellipse 85% 100% at 50% 0%,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.5) 55%,
+    transparent 92%
+  );
+}
+
+.nav-link {
+  color: var(--nav-fg);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-link:hover {
+  background-color: var(--nav-hover);
+}
+
+.nav-link[data-active="true"] {
+  background-color: var(--nav-active-bg);
+  color: var(--nav-active-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.nav-badge {
+  background: rgba(179, 27, 27, 0.12);
+  color: #b31b1b;
+}
+
+.nav-link[data-active="true"] .nav-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
 }

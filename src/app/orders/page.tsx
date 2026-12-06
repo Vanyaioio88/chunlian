@@ -107,7 +107,7 @@ export default function OrdersPage() {
       SIZE_OPTIONS.find((s) => s.id === order.spec.sizeSpec)?.name ?? "";
 
     const text = [
-      `【麦芽糖春联工作室定制单 ${order.id}】`,
+      `【麦芽糖对联工作室定制单 ${order.id}】`,
       `上联：${order.config.upperLine}`,
       `下联：${order.config.lowerLine}`,
       `横批：${order.config.horizontalScroll}`,
@@ -176,7 +176,7 @@ export default function OrdersPage() {
             {orders.map((order) => {
               const fontName =
                 FONT_STYLE_OPTIONS.find((f) => f.id === order.config.fontStyle)
-                  ?.name ?? "隶书";
+                  ?.name ?? "曹全碑隶书";
               const paperName =
                 PAPER_STYLE_OPTIONS.find(
                   (p) => p.id === order.config.paperStyle
@@ -306,7 +306,7 @@ export default function OrdersPage() {
 
                         <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#EFE5D5] bg-white p-3 text-xs text-[#4B3F36] sm:grid-cols-2">
                           <p>
-                            <span className="text-[#8A796B]">书体与纸墨：</span>
+                            <span className="text-[#8A796B]">字体与纸墨：</span>
                             {fontName} · {paperName} · {inkName}
                           </p>
                           <p>
