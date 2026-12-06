@@ -1,0 +1,942 @@
+import {
+  FONT_STYLE_OPTIONS,
+  INK_COLOR_OPTIONS,
+  PAPER_STYLE_OPTIONS,
+  type InkColorOption,
+  type PaperStyleOption,
+} from "@/data/couplets";
+import type {
+  BorderStyleId,
+  CalligraphyStyleId,
+  CoupletConfig,
+  PreviewSceneMode,
+} from "@/types/chunlian";
+
+function mulberry32(seed: number) {
+  let a = seed;
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let fontLoadPromise: Promise<void> | null = null;
+
+export async function ensureCalligraphyFontsLoaded(): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (fontLoadPromise) return fontLoadPromise;
+
+  fontLoadPromise = (async () => {
+    try {
+      await document.fonts.ready;
+      const fontConfigs = [
+        { family: "AlimamaDaoLiTi", url: "/fonts/AlimamaDaoLiTi.ttf" },
+        { family: "cwTeXQKaiZH", url: "/fonts/cwTeXQKaiZH-Medium.ttf" },
+        { family: "LXGWWenKai", url: "/fonts/LXGWWenKai-Regular.ttf" },
+        { family: "MaShanZheng", url: "/fonts/MaShanZheng-Regular.ttf" },
+      ];
+
+      await Promise.allSettled(
+        fontConfigs.map(async ({ family, url }) => {
+          const alreadyLoaded = Array.from(document.fonts).some(
+            (f) => f.family.replace(/['"]/g, "") === family && f.status === "loaded"
+          );
+          if (alreadyLoaded) return;
+          const face = new FontFace(family, `url(${url})`);
+          const loaded = await face.load();
+          document.fonts.add(loaded);
+        })
+      );
+
+      // Trigger Google font MaShanZheng if available in CSS
+      await Promise.allSettled([
+        document.fonts.load("48px MaShanZheng"),
+        document.fonts.load("48px AlimamaDaoLiTi"),
+        document.fonts.load("48px cwTeXQKaiZH"),
+        document.fonts.load("48px LXGWWenKai"),
+      ]);
+    } catch {
+      // Fallback fonts will still render gracefully
+    }
+  })();
+
+  return fontLoadPromise;
+}
+
+function getFontMeta(fontStyle: CalligraphyStyleId) {
+  return (
+    FONT_STYLE_OPTIONS.find((f) => f.id === fontStyle) ?? FONT_STYLE_OPTIONS[0]
+  );
+}
+
+function getPaperMeta(paperStyle: CoupletConfig["paperStyle"]): PaperStyleOption {
+  return (
+    PAPER_STYLE_OPTIONS.find((p) => p.id === paperStyle) ?? PAPER_STYLE_OPTIONS[0]
+  );
+}
+
+function getInkMeta(inkColor: CoupletConfig["inkColor"]): InkColorOption {
+  return (
+    INK_COLOR_OPTIONS.find((i) => i.id === inkColor) ?? INK_COLOR_OPTIONS[0]
+  );
+}
+
+function drawXuanPaperBase(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  paper: PaperStyleOption,
+  seedOffset: number
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+
+  // Base crimson gradient
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, paper.gradientTop);
+  grad.addColorStop(0.5, paper.baseColor);
+  grad.addColorStop(1, paper.gradientBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(x, y, w, h);
+
+  const rand = mulberry32(seedOffset + paper.id.length * 97);
+
+  // Subtle Xuan paper fibers
+  const fiberCount = Math.floor((w * h) / 1400);
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < fiberCount; i++) {
+    const fx = x + rand() * w;
+    const fy = y + rand() * h;
+    const len = 6 + rand() * 18;
+    const angle = rand() * Math.PI;
+    ctx.strokeStyle =
+      rand() > 0.5 ? "rgba(255, 225, 200, 0.045)" : "rgba(65, 5, 5, 0.07)";
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + Math.cos(angle) * len, fy + Math.sin(angle) * len);
+    ctx.stroke();
+  }
+
+  // Optional imperial auspicious geometric dark pattern
+  if (paper.hasDarkPattern) {
+    ctx.strokeStyle = "rgba(75, 5, 5, 0.22)";
+    ctx.lineWidth = 1.2;
+    const cell = 56;
+    for (let py = y - cell; py < y + h + cell; py += cell) {
+      for (let px = x - cell; px < x + w + cell; px += cell) {
+        ctx.beginPath();
+        ctx.arc(px + cell / 2, py + cell / 2, cell * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, py, cell * 0.18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Gold foil speckles (洒金)
+  if (paper.hasGoldSpeckles) {
+    const count = Math.floor(((w * h) / 2200) * paper.speckleDensity);
+    for (let i = 0; i < count; i++) {
+      const gx = x + rand() * w;
+      const gy = y + rand() * h;
+      const r = 0.9 + rand() * 3.1;
+      const alpha = 0.28 + rand() * 0.55;
+      ctx.fillStyle =
+        rand() > 0.32
+          ? `rgba(246, 209, 108, ${alpha})`
+          : `rgba(255, 240, 178, ${alpha * 0.9})`;
+
+      if (rand() > 0.45) {
+        // Irregular gold foil flake
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.lineTo(gx + r * 1.4, gy + rand() * r);
+        ctx.lineTo(gx + rand() * r, gy + r * 1.3);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(gx, gy, r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Subtle paper vignette
+  const edgeShade = ctx.createRadialGradient(
+    x + w / 2,
+    y + h / 2,
+    Math.min(w, h) * 0.2,
+    x + w / 2,
+    y + h / 2,
+    Math.max(w, h) * 0.78
+  );
+  edgeShade.addColorStop(0, "rgba(255, 220, 180, 0.04)");
+  edgeShade.addColorStop(1, "rgba(35, 0, 0, 0.16)");
+  ctx.fillStyle = edgeShade;
+  ctx.fillRect(x, y, w, h);
+
+  ctx.restore();
+}
+
+function drawDecorativeBorder(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  borderStyle: BorderStyleId,
+  inset = 12
+) {
+  if (borderStyle === "none") return;
+
+  ctx.save();
+  const bx = x + inset;
+  const by = y + inset;
+  const bw = w - inset * 2;
+  const bh = h - inset * 2;
+
+  ctx.strokeStyle = "rgba(242, 200, 104, 0.78)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx, by, bw, bh);
+
+  ctx.strokeStyle = "rgba(242, 200, 104, 0.42)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 5, by + 5, bw - 10, bh - 10);
+
+  if (borderStyle === "cloud-fret") {
+    const cornerSize = Math.min(20, Math.min(bw, bh) * 0.16);
+    ctx.strokeStyle = "rgba(247, 214, 128, 0.85)";
+    ctx.lineWidth = 1.6;
+
+    const corners = [
+      { cx: bx + 5, cy: by + 5, dx: 1, dy: 1 },
+      { cx: bx + bw - 5, cy: by + 5, dx: -1, dy: 1 },
+      { cx: bx + 5, cy: by + bh - 5, dx: 1, dy: -1 },
+      { cx: bx + bw - 5, cy: by + bh - 5, dx: -1, dy: -1 },
+    ];
+
+    for (const c of corners) {
+      ctx.beginPath();
+      ctx.moveTo(c.cx, c.cy + c.dy * cornerSize);
+      ctx.lineTo(c.cx + c.dx * cornerSize * 0.6, c.cy + c.dy * cornerSize);
+      ctx.lineTo(c.cx + c.dx * cornerSize * 0.6, c.cy + c.dy * cornerSize * 0.45);
+      ctx.lineTo(c.cx + c.dx * cornerSize * 0.3, c.cy + c.dy * cornerSize * 0.45);
+      ctx.lineTo(c.cx + c.dx * cornerSize * 0.3, c.cy + c.dy * cornerSize * 0.72);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(c.cx + c.dx * cornerSize, c.cy);
+      ctx.lineTo(c.cx + c.dx * cornerSize, c.cy + c.dy * cornerSize * 0.6);
+      ctx.lineTo(c.cx + c.dx * cornerSize * 0.45, c.cy + c.dy * cornerSize * 0.6);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawCalligraphyChar(
+  ctx: CanvasRenderingContext2D,
+  char: string,
+  cx: number,
+  cy: number,
+  fontSize: number,
+  fontFamily: string,
+  ink: InkColorOption
+) {
+  ctx.save();
+  ctx.font = `400 ${fontSize}px ${fontFamily}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (ink.id === "ink-black") {
+    // Subtle ink bleed halo
+    ctx.shadowColor = ink.glowColor;
+    ctx.shadowBlur = 3;
+    ctx.fillStyle = ink.color;
+    ctx.fillText(char, cx, cy);
+
+    // Inner concentrated ink core
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(10, 8, 7, 0.85)";
+    ctx.fillText(char, cx, cy);
+  } else {
+    // Metallic gold gradient ink
+    const grad = ctx.createLinearGradient(
+      cx - fontSize * 0.4,
+      cy - fontSize * 0.45,
+      cx + fontSize * 0.4,
+      cy + fontSize * 0.45
+    );
+    grad.addColorStop(0, ink.color);
+    grad.addColorStop(0.55, ink.secondaryColor);
+    grad.addColorStop(1, ink.color);
+
+    ctx.shadowColor = "rgba(70, 10, 5, 0.45)";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1.5;
+    ctx.fillStyle = grad;
+    ctx.fillText(char, cx, cy);
+  }
+  ctx.restore();
+}
+
+function drawSealStamp(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  sealText: string
+) {
+  const clean = sealText.trim().slice(0, 4) || "麦芽糖";
+  ctx.save();
+
+  // Traditional seal background patch (subtle paper contrast + vermilion border)
+  const half = size / 2;
+  ctx.fillStyle = "rgba(180, 26, 22, 0.92)";
+  ctx.strokeStyle = "rgba(255, 226, 178, 0.85)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - half, cy - half, size, size, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner seal hairline
+  ctx.strokeStyle = "rgba(255, 232, 195, 0.55)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(cx - half + 3, cy - half + 3, size - 6, size - 6);
+
+  // Seal characters (2x2 or 1x2)
+  ctx.fillStyle = "#FDF0D5";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const chars = Array.from(clean);
+
+  if (chars.length <= 2) {
+    const fs = size * 0.4;
+    ctx.font = `600 ${fs}px 'AlimamaDaoLiTi', 'cwTeXQKaiZH', serif`;
+    if (chars.length === 1) {
+      ctx.fillText(chars[0], cx, cy);
+    } else {
+      ctx.fillText(chars[0], cx, cy - size * 0.19);
+      ctx.fillText(chars[1], cx, cy + size * 0.21);
+    }
+  } else {
+    const fs = size * 0.34;
+    ctx.font = `600 ${fs}px 'AlimamaDaoLiTi', 'cwTeXQKaiZH', serif`;
+    const grid = [
+      [cx + size * 0.19, cy - size * 0.18],
+      [cx + size * 0.19, cy + size * 0.2],
+      [cx - size * 0.19, cy - size * 0.18],
+      [cx - size * 0.19, cy + size * 0.2],
+    ];
+    chars.forEach((ch, idx) => {
+      if (grid[idx]) ctx.fillText(ch, grid[idx][0], grid[idx][1]);
+    });
+  }
+
+  // Slight stamp texture flecks
+  const rand = mulberry32(421 + clean.length * 13);
+  ctx.fillStyle = "rgba(145, 16, 16, 0.35)";
+  for (let i = 0; i < 14; i++) {
+    ctx.fillRect(
+      cx - half + rand() * size,
+      cy - half + rand() * size,
+      1.5,
+      1.5
+    );
+  }
+
+  ctx.restore();
+}
+
+function drawVerticalCoupletScroll(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  text: string,
+  config: CoupletConfig,
+  paper: PaperStyleOption,
+  ink: InkColorOption,
+  fontMeta: ReturnType<typeof getFontMeta>,
+  isLowerScroll: boolean,
+  seedOffset: number
+) {
+  // Drop shadow
+  ctx.save();
+  ctx.shadowColor = "rgba(12, 4, 2, 0.42)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 10;
+  ctx.fillStyle = paper.baseColor;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+
+  drawXuanPaperBase(ctx, x, y, w, h, paper, seedOffset);
+  drawDecorativeBorder(ctx, x, y, w, h, config.borderStyle, 12);
+
+  const chars = Array.from(text.trim());
+  if (chars.length === 0) return;
+
+  const hasSignature =
+    isLowerScroll &&
+    (config.signatureText.trim().length > 0 || config.showSeal);
+
+  const topPad = h * 0.085;
+  const bottomPad = hasSignature ? h * 0.15 : h * 0.085;
+  const usableH = h - topPad - bottomPad;
+  const step = usableH / chars.length;
+  const baseFontSize = Math.min(w * 0.62, step * 0.8) * fontMeta.letterScale;
+
+  chars.forEach((char, idx) => {
+    const cy = y + topPad + step * (idx + 0.5);
+    drawCalligraphyChar(
+      ctx,
+      char,
+      x + w / 2,
+      cy,
+      baseFontSize,
+      fontMeta.canvasFontFamily,
+      ink
+    );
+  });
+
+  // Signature + seal on the lower scroll
+  if (hasSignature) {
+    const sigChars = Array.from(config.signatureText.trim()).slice(0, 8);
+    const sigX = x + w * 0.25;
+    let currentY = y + h - bottomPad * 0.85;
+    const sigFontSize = Math.max(13, w * 0.13);
+
+    if (sigChars.length > 0) {
+      ctx.save();
+      ctx.font = `400 ${sigFontSize}px ${fontMeta.canvasFontFamily}`;
+      ctx.fillStyle = ink.id === "ink-black" ? "rgba(22, 16, 14, 0.86)" : ink.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const sigStep = Math.min(sigFontSize * 1.15, (bottomPad * 0.58) / sigChars.length);
+      sigChars.forEach((ch, i) => {
+        ctx.fillText(ch, sigX, currentY + i * sigStep);
+      });
+      currentY += sigChars.length * sigStep + sigFontSize * 0.7;
+      ctx.restore();
+    }
+
+    if (config.showSeal) {
+      const sealSize = Math.max(22, w * 0.22);
+      const sealY = Math.min(y + h - sealSize * 0.9 - 14, currentY + 6);
+      drawSealStamp(ctx, sigX, sealY, sealSize, config.sealText);
+    }
+  }
+}
+
+function drawHorizontalScroll(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  text: string,
+  config: CoupletConfig,
+  paper: PaperStyleOption,
+  ink: InkColorOption,
+  fontMeta: ReturnType<typeof getFontMeta>
+) {
+  ctx.save();
+  ctx.shadowColor = "rgba(12, 4, 2, 0.4)";
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = paper.baseColor;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+
+  drawXuanPaperBase(ctx, x, y, w, h, paper, 909);
+  drawDecorativeBorder(ctx, x, y, w, h, config.borderStyle, 10);
+
+  const rawChars = Array.from(text.trim());
+  if (rawChars.length === 0) return;
+
+  // Traditional reads right-to-left on horizontal scroll
+  const displayChars =
+    config.layoutDirection === "traditional"
+      ? [...rawChars].reverse()
+      : rawChars;
+
+  const sidePad = w * 0.1;
+  const usableW = w - sidePad * 2;
+  const step = usableW / displayChars.length;
+  const fontSize = Math.min(h * 0.62, step * 0.8) * fontMeta.letterScale;
+
+  displayChars.forEach((char, idx) => {
+    const cx = x + sidePad + step * (idx + 0.5);
+    drawCalligraphyChar(
+      ctx,
+      char,
+      cx,
+      y + h / 2,
+      fontSize,
+      fontMeta.canvasFontFamily,
+      ink
+    );
+  });
+}
+
+function drawFuDiamond(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  side: number,
+  config: CoupletConfig,
+  paper: PaperStyleOption,
+  ink: InkColorOption,
+  fontMeta: ReturnType<typeof getFontMeta>
+) {
+  if (config.fuStyle === "none") return;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.PI / 4);
+
+  // Drop shadow
+  ctx.save();
+  ctx.shadowColor = "rgba(12, 4, 2, 0.42)";
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = paper.baseColor;
+  ctx.fillRect(-side / 2, -side / 2, side, side);
+  ctx.restore();
+
+  drawXuanPaperBase(ctx, -side / 2, -side / 2, side, side, paper, 555);
+  drawDecorativeBorder(ctx, -side / 2, -side / 2, side, side, config.borderStyle, 10);
+
+  // Rotate back to upright (or upside-down if inverted 倒福)
+  ctx.rotate(-Math.PI / 4);
+  if (config.fuStyle === "inverted") {
+    ctx.rotate(Math.PI);
+  }
+
+  const fuChar = Array.from(config.fuChar.trim())[0] || "福";
+  const fontSize = side * 0.72 * fontMeta.letterScale;
+  drawCalligraphyChar(ctx, fuChar, 0, 2, fontSize, fontMeta.canvasFontFamily, ink);
+
+  ctx.restore();
+}
+
+function drawDoorBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number
+) {
+  // Warm antique plaster & timber courtyard wall backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#2C1814");
+  bg.addColorStop(0.5, "#23120F");
+  bg.addColorStop(1, "#190C0A");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle warm lantern ambiance glow
+  const glow = ctx.createRadialGradient(
+    w / 2,
+    h * 0.28,
+    40,
+    w / 2,
+    h * 0.42,
+    w * 0.7
+  );
+  glow.addColorStop(0, "rgba(195, 72, 45, 0.22)");
+  glow.addColorStop(0.55, "rgba(120, 35, 22, 0.08)");
+  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // Central wooden door panel
+  const doorW = w * 0.56;
+  const doorX = (w - doorW) / 2;
+  const doorY = h * 0.24;
+  const doorH = h * 0.76;
+
+  // Door frame lintel
+  ctx.fillStyle = "#3E2019";
+  ctx.fillRect(doorX - 38, doorY - 26, doorW + 76, 30);
+  ctx.strokeStyle = "rgba(218, 170, 96, 0.22)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(doorX - 38, doorY - 26, doorW + 76, 30);
+
+  // Door pillars
+  ctx.fillStyle = "#341913";
+  ctx.fillRect(doorX - 24, doorY, 24, doorH);
+  ctx.fillRect(doorX + doorW, doorY, 24, doorH);
+
+  // Inner double-door leaves
+  const leafGrad = ctx.createLinearGradient(doorX, doorY, doorX + doorW, doorY);
+  leafGrad.addColorStop(0, "#4B1F17");
+  leafGrad.addColorStop(0.495, "#5A241B");
+  leafGrad.addColorStop(0.5, "#1E0A07");
+  leafGrad.addColorStop(0.505, "#5A241B");
+  leafGrad.addColorStop(1, "#4B1F17");
+  ctx.fillStyle = leafGrad;
+  ctx.fillRect(doorX, doorY, doorW, doorH);
+
+  // Subtle wooden vertical planks
+  ctx.strokeStyle = "rgba(25, 8, 5, 0.25)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 8; i++) {
+    if (i === 4) continue;
+    const px = doorX + (doorW / 8) * i;
+    ctx.beginPath();
+    ctx.moveTo(px, doorY);
+    ctx.lineTo(px, doorY + doorH);
+    ctx.stroke();
+  }
+
+  // Brass door knockers (门环)
+  const ringY = doorY + doorH * 0.54;
+  for (const rx of [w / 2 - 42, w / 2 + 42]) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(225, 178, 92, 0.55)";
+    ctx.fillStyle = "rgba(210, 158, 72, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rx, ringY - 12, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(rx, ringY + 6, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+export type CoupletRegionId = "upper" | "lower" | "horizontal" | "fu";
+
+export interface CoupletHotspot {
+  id: CoupletRegionId;
+  label: string;
+  leftPct: number;
+  topPct: number;
+  widthPct: number;
+  heightPct: number;
+  isDiamond?: boolean;
+}
+
+export function getCoupletHotspots(
+  mode: PreviewSceneMode,
+  layoutDirection: CoupletConfig["layoutDirection"],
+  showFu: boolean
+): CoupletHotspot[] {
+  const isTraditional = layoutDirection === "traditional";
+
+  if (mode === "door-scene") {
+    const w = 1200;
+    const h = 1480;
+    const scrollW = 166;
+    const scrollH = 1040;
+    const scrollY = 305;
+    const leftX = 112;
+    const rightX = w - 112 - scrollW;
+    const upperX = isTraditional ? rightX : leftX;
+    const lowerX = isTraditional ? leftX : rightX;
+
+    const hotspots: CoupletHotspot[] = [
+      {
+        id: "horizontal",
+        label: "横批",
+        leftPct: (((w - 540) / 2) / w) * 100,
+        topPct: (92 / h) * 100,
+        widthPct: (540 / w) * 100,
+        heightPct: (148 / h) * 100,
+      },
+      {
+        id: "upper",
+        label: "上联",
+        leftPct: (upperX / w) * 100,
+        topPct: (scrollY / h) * 100,
+        widthPct: (scrollW / w) * 100,
+        heightPct: (scrollH / h) * 100,
+      },
+      {
+        id: "lower",
+        label: "下联",
+        leftPct: (lowerX / w) * 100,
+        topPct: (scrollY / h) * 100,
+        widthPct: (scrollW / w) * 100,
+        heightPct: (scrollH / h) * 100,
+      },
+    ];
+
+    if (showFu) {
+      const box = 260;
+      hotspots.push({
+        id: "fu",
+        label: "福字",
+        leftPct: ((w / 2 - box / 2) / w) * 100,
+        topPct: ((690 - box / 2) / h) * 100,
+        widthPct: (box / w) * 100,
+        heightPct: (box / h) * 100,
+        isDiamond: true,
+      });
+    }
+
+    return hotspots;
+  }
+
+  const w = 1320;
+  const h = 1640;
+  const scrollW = 196;
+  const scrollH = 1140;
+  const scrollY = 315;
+  const leftX = 164;
+  const rightX = w - 164 - scrollW;
+  const upperX = isTraditional ? rightX : leftX;
+  const lowerX = isTraditional ? leftX : rightX;
+
+  const hotspots: CoupletHotspot[] = [
+    {
+      id: "horizontal",
+      label: "横批",
+      leftPct: (((w - 640) / 2) / w) * 100,
+      topPct: (88 / h) * 100,
+      widthPct: (640 / w) * 100,
+      heightPct: (168 / h) * 100,
+    },
+    {
+      id: "upper",
+      label: "上联",
+      leftPct: (upperX / w) * 100,
+      topPct: (scrollY / h) * 100,
+      widthPct: (scrollW / w) * 100,
+      heightPct: (scrollH / h) * 100,
+    },
+    {
+      id: "lower",
+      label: "下联",
+      leftPct: (lowerX / w) * 100,
+      topPct: (scrollY / h) * 100,
+      widthPct: (scrollW / w) * 100,
+      heightPct: (scrollH / h) * 100,
+    },
+  ];
+
+  if (showFu) {
+    const box = 290;
+    hotspots.push({
+      id: "fu",
+      label: "福字",
+      leftPct: ((w / 2 - box / 2) / w) * 100,
+      topPct: ((860 - box / 2) / h) * 100,
+      widthPct: (box / w) * 100,
+      heightPct: (box / h) * 100,
+      isDiamond: true,
+    });
+  }
+
+  return hotspots;
+}
+
+export async function renderCoupletCanvas(
+  canvas: HTMLCanvasElement,
+  config: CoupletConfig,
+  mode: PreviewSceneMode
+): Promise<void> {
+  await ensureCalligraphyFontsLoaded();
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const fontMeta = getFontMeta(config.fontStyle);
+  const paper = getPaperMeta(config.paperStyle);
+  const ink = getInkMeta(config.inkColor);
+
+  if (mode === "door-scene") {
+    const width = 1200;
+    const height = 1480;
+    canvas.width = width;
+    canvas.height = height;
+
+    drawDoorBackdrop(ctx, width, height);
+
+    // Horizontal Scroll (横批)
+    const hpW = 540;
+    const hpH = 148;
+    const hpX = (width - hpW) / 2;
+    const hpY = 92;
+    drawHorizontalScroll(
+      ctx,
+      hpX,
+      hpY,
+      hpW,
+      hpH,
+      config.horizontalScroll,
+      config,
+      paper,
+      ink,
+      fontMeta
+    );
+
+    // Vertical Couplet Scrolls (上联 & 下联)
+    const scrollW = 166;
+    const scrollH = 1040;
+    const scrollY = 305;
+    const leftX = 112;
+    const rightX = width - 112 - scrollW;
+
+    const isTraditional = config.layoutDirection === "traditional";
+    const upperX = isTraditional ? rightX : leftX;
+    const lowerX = isTraditional ? leftX : rightX;
+
+    drawVerticalCoupletScroll(
+      ctx,
+      upperX,
+      scrollY,
+      scrollW,
+      scrollH,
+      config.upperLine,
+      config,
+      paper,
+      ink,
+      fontMeta,
+      false,
+      101
+    );
+
+    drawVerticalCoupletScroll(
+      ctx,
+      lowerX,
+      scrollY,
+      scrollW,
+      scrollH,
+      config.lowerLine,
+      config,
+      paper,
+      ink,
+      fontMeta,
+      true,
+      202
+    );
+
+    // Central Fu Diamond (斗方福字)
+    drawFuDiamond(
+      ctx,
+      width / 2,
+      690,
+      220,
+      config,
+      paper,
+      ink,
+      fontMeta
+    );
+  } else {
+    // High-resolution exhibition / print sheet mode
+    const width = 1320;
+    const height = 1640;
+    canvas.width = width;
+    canvas.height = height;
+
+    // Warm Xuan paper mat background
+    const matGrad = ctx.createLinearGradient(0, 0, 0, height);
+    matGrad.addColorStop(0, "#FAF4EA");
+    matGrad.addColorStop(1, "#EFE5D5");
+    ctx.fillStyle = matGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle mat border
+    ctx.strokeStyle = "rgba(145, 110, 75, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(32, 32, width - 64, height - 64);
+
+    // Top Horizontal Scroll
+    const hpW = 640;
+    const hpH = 168;
+    drawHorizontalScroll(
+      ctx,
+      (width - hpW) / 2,
+      88,
+      hpW,
+      hpH,
+      config.horizontalScroll,
+      config,
+      paper,
+      ink,
+      fontMeta
+    );
+
+    // Vertical Couplet Scrolls
+    const scrollW = 196;
+    const scrollH = 1140;
+    const scrollY = 315;
+    const leftX = 164;
+    const rightX = width - 164 - scrollW;
+
+    const isTraditional = config.layoutDirection === "traditional";
+    const upperX = isTraditional ? rightX : leftX;
+    const lowerX = isTraditional ? leftX : rightX;
+
+    drawVerticalCoupletScroll(
+      ctx,
+      upperX,
+      scrollY,
+      scrollW,
+      scrollH,
+      config.upperLine,
+      config,
+      paper,
+      ink,
+      fontMeta,
+      false,
+      101
+    );
+
+    drawVerticalCoupletScroll(
+      ctx,
+      lowerX,
+      scrollY,
+      scrollW,
+      scrollH,
+      config.lowerLine,
+      config,
+      paper,
+      ink,
+      fontMeta,
+      true,
+      202
+    );
+
+    // Central Fu Diamond
+    drawFuDiamond(
+      ctx,
+      width / 2,
+      860,
+      250,
+      config,
+      paper,
+      ink,
+      fontMeta
+    );
+
+    // Subtle bottom studio colophon
+    ctx.save();
+    ctx.fillStyle = "rgba(102, 72, 52, 0.72)";
+    ctx.font = "400 22px 'LXGWWenKai', 'Kaiti SC', serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `麦芽糖春联工作室 (maltose.cc) · ${fontMeta.name} · ${paper.name} · ${
+        isTraditional ? "传统右起" : "现代左起"
+      }`,
+      width / 2,
+      height - 70
+    );
+    ctx.restore();
+  }
+}
