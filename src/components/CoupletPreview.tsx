@@ -714,7 +714,7 @@ export function CoupletPreview({
           <p className="text-sm font-semibold text-[#2E241E]">
             字体
           </p>
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FONT_STYLE_OPTIONS.map((font) => {
               const active = config.fontStyle === font.id;
               return (

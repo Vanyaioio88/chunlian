@@ -30,7 +30,9 @@ const loadedFontPromises = new Map<string, Promise<void>>();
 
 const LOCAL_FONT_URLS: Record<string, string> = {
   AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.ttf",
+  HanWangLiShu: "/fonts/HanWangLiShu-TC.ttf",
   MaShanZheng: "/fonts/MaShanZheng-Regular.ttf",
+  HanWangXingShu: "/fonts/HanWangXingShu-TC.ttf",
   LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.ttf",
 };
 
@@ -70,15 +72,25 @@ export async function ensureCalligraphyFontsLoaded(
     await document.fonts.ready;
     const tasks: Promise<void>[] = [];
 
-    if (fontStyle === "cao-quan" || fontStyle === "shi-chen") {
-      tasks.push(loadLocalFontOnce("AlimamaDaoLiTi"));
+    if (fontStyle === "cao-quan") {
       if (scriptVariant === "traditional") {
-        tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
+        tasks.push(
+          loadLocalFontOnce("HanWangLiShu"),
+          loadLocalFontOnce("AlimamaDaoLiTi"),
+          loadLocalFontOnce("LXGWWenKaiGBLite")
+        );
+      } else {
+        tasks.push(loadLocalFontOnce("AlimamaDaoLiTi"));
       }
     } else if (fontStyle === "xing-shu") {
-      tasks.push(loadLocalFontOnce("MaShanZheng"));
       if (scriptVariant === "traditional") {
-        tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
+        tasks.push(
+          loadLocalFontOnce("HanWangXingShu"),
+          loadLocalFontOnce("MaShanZheng"),
+          loadLocalFontOnce("LXGWWenKaiGBLite")
+        );
+      } else {
+        tasks.push(loadLocalFontOnce("MaShanZheng"));
       }
     } else {
       tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
@@ -1063,7 +1075,16 @@ export async function renderCoupletCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const fontMeta = getFontMeta(config.fontStyle);
+  const baseFontMeta = getFontMeta(config.fontStyle);
+  const fontMeta = {
+    ...baseFontMeta,
+    canvasFontFamily:
+      scriptVariant === "traditional" && config.fontStyle === "cao-quan"
+        ? "'HanWangLiShu', 'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', serif"
+        : scriptVariant === "traditional" && config.fontStyle === "xing-shu"
+          ? "'HanWangXingShu', 'MaShanZheng', 'LXGWWenKaiGBLite', 'Kaiti SC', serif"
+          : baseFontMeta.canvasFontFamily,
+  };
   const paper = getPaperMeta(config.paperStyle);
   const ink = getInkMeta(config.inkColor);
 

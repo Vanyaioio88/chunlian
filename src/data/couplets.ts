@@ -66,29 +66,16 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
   },
   {
     id: "cao-quan",
-    name: "曹全碑隶书",
-    shortName: "曹全",
-    subtitle: "秀逸舒展、蚕头燕尾，取意曹全碑",
+    name: "汉隶书",
+    shortName: "隶书",
+    subtitle: "秀逸舒展、蚕头燕尾，古朴典雅",
     fontFamily:
-      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+      "var(--font-lishu), 'HanWangLiShu', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
     canvasFontFamily:
-      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
-    badge: "秀逸灵动",
+      "'AlimamaDaoLiTi', 'HanWangLiShu', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+    badge: "古朴典雅",
     letterScale: 0.94,
     weight: 400,
-  },
-  {
-    id: "shi-chen",
-    name: "史晨碑隶书",
-    shortName: "史晨",
-    subtitle: "端严方正、波磔分明，取意史晨碑",
-    fontFamily:
-      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
-    canvasFontFamily:
-      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
-    badge: "端庄古拙",
-    letterScale: 0.9,
-    weight: 600,
   },
   {
     id: "xing-shu",
@@ -301,7 +288,7 @@ export const COUPLET_PRESETS: CoupletPreset[] = [
     upperLine: "金羊踏雪千山翠",
     lowerLine: "紫燕衔春万木荣",
     horizontalScroll: "瑞雪迎春",
-    recommendedFont: "shi-chen",
+    recommendedFont: "cao-quan",
   },
   {
     id: "goat-5",
@@ -364,7 +351,7 @@ export const COUPLET_PRESETS: CoupletPreset[] = [
     upperLine: "春风得意千条绿",
     lowerLine: "瑞雪兆丰万户欢",
     horizontalScroll: "瑞气祥云",
-    recommendedFont: "shi-chen",
+    recommendedFont: "cao-quan",
   },
   {
     id: "study-3",
@@ -391,7 +378,7 @@ export const COUPLET_PRESETS: CoupletPreset[] = [
     upperLine: "静听松风烹雪水",
     lowerLine: "闲翻古帖品兰香",
     horizontalScroll: "兰亭雅集",
-    recommendedFont: "shi-chen",
+    recommendedFont: "cao-quan",
   },
   {
     id: "study-6",
@@ -463,7 +450,7 @@ export const COUPLET_PRESETS: CoupletPreset[] = [
     upperLine: "红梅报喜财源广",
     lowerLine: "瑞雪迎春商道通",
     horizontalScroll: "招财进宝",
-    recommendedFont: "shi-chen",
+    recommendedFont: "cao-quan",
   },
   {
     id: "biz-5",
@@ -517,7 +504,7 @@ export const COUPLET_PRESETS: CoupletPreset[] = [
     upperLine: "三餐烟火暖",
     lowerLine: "四季安康长",
     horizontalScroll: "岁岁平安",
-    recommendedFont: "shi-chen",
+    recommendedFont: "cao-quan",
   },
   {
     id: "peace-6",

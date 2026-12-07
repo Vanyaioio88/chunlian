@@ -2,7 +2,6 @@ export type CalligraphyStyleId =
   | "ou-kai"
   | "yan-kai"
   | "cao-quan"
-  | "shi-chen"
   | "xing-shu";
 
 export type PaperStyleId =
