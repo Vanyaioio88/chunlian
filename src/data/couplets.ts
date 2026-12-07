@@ -70,9 +70,9 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     shortName: "隶书",
     subtitle: "秀逸舒展、蚕头燕尾，古朴典雅",
     fontFamily:
-      "var(--font-lishu), 'HanWangLiShu', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
     canvasFontFamily:
-      "'AlimamaDaoLiTi', 'HanWangLiShu', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
     badge: "古朴典雅",
     letterScale: 0.94,
     weight: 400,

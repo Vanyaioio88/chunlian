@@ -48,12 +48,16 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
   };
 
   const applyPreset = (preset: CoupletPreset) => {
+    const isSimplifiedOnly =
+      preset.recommendedFont === "cao-quan" ||
+      preset.recommendedFont === "xing-shu";
     onChange({
       ...config,
       upperLine: preset.upperLine,
       lowerLine: preset.lowerLine,
       horizontalScroll: preset.horizontalScroll,
       fontStyle: preset.recommendedFont,
+      scriptVariant: isSimplifiedOnly ? "simplified" : config.scriptVariant,
     });
   };
 
@@ -234,7 +238,19 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                               name="scriptVariant"
                               value={opt.id}
                               checked={config.scriptVariant === opt.id}
-                              onChange={() => update("scriptVariant", opt.id)}
+                              onChange={() => {
+                                const isSimplifiedOnly =
+                                  config.fontStyle === "cao-quan" ||
+                                  config.fontStyle === "xing-shu";
+                                onChange({
+                                  ...config,
+                                  scriptVariant: opt.id,
+                                  fontStyle:
+                                    opt.id === "traditional" && isSimplifiedOnly
+                                      ? "ou-kai"
+                                      : config.fontStyle,
+                                });
+                              }}
                               className="h-3.5 w-3.5 accent-[#B31B1B]"
                             />
                             <span>{opt.label}</span>

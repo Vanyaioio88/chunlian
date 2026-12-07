@@ -389,9 +389,16 @@ export function CoupletPreview({
           >
             <button
               type="button"
-              onClick={() =>
-                onConfigChange({ ...config, scriptVariant: "traditional" })
-              }
+              onClick={() => {
+                const isSimplifiedOnly =
+                  config.fontStyle === "cao-quan" ||
+                  config.fontStyle === "xing-shu";
+                onConfigChange({
+                  ...config,
+                  scriptVariant: "traditional",
+                  fontStyle: isSimplifiedOnly ? "ou-kai" : config.fontStyle,
+                });
+              }}
               className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
                 config.scriptVariant === "traditional"
                   ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
@@ -722,9 +729,17 @@ export function CoupletPreview({
                   key={font.id}
                   type="button"
                   title={font.name}
-                  onClick={() =>
-                    onConfigChange({ ...config, fontStyle: font.id })
-                  }
+                  onClick={() => {
+                    const isSimplifiedOnly =
+                      font.id === "cao-quan" || font.id === "xing-shu";
+                    onConfigChange({
+                      ...config,
+                      fontStyle: font.id,
+                      scriptVariant: isSimplifiedOnly
+                        ? "simplified"
+                        : config.scriptVariant,
+                    });
+                  }}
                   className={`flex items-center justify-center rounded-xl border px-1.5 py-2.5 text-center transition-all ${
                     active
                       ? "border-[#B31B1B] bg-[#B31B1B]/5"

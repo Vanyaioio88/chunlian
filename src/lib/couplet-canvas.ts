@@ -30,9 +30,7 @@ const loadedFontPromises = new Map<string, Promise<void>>();
 
 const LOCAL_FONT_URLS: Record<string, string> = {
   AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.ttf",
-  HanWangLiShu: "/fonts/HanWangLiShu-TC.ttf",
   MaShanZheng: "/fonts/MaShanZheng-Regular.ttf",
-  HanWangXingShu: "/fonts/HanWangXingShu-TC.ttf",
   LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.ttf",
 };
 
@@ -63,40 +61,19 @@ async function loadLocalFontOnce(family: string): Promise<void> {
 }
 
 export async function ensureCalligraphyFontsLoaded(
-  fontStyle?: CalligraphyStyleId,
-  scriptVariant: ScriptVariant = "traditional"
+  fontStyle?: CalligraphyStyleId
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
     await document.fonts.ready;
-    const tasks: Promise<void>[] = [];
-
     if (fontStyle === "cao-quan") {
-      if (scriptVariant === "traditional") {
-        tasks.push(
-          loadLocalFontOnce("HanWangLiShu"),
-          loadLocalFontOnce("AlimamaDaoLiTi"),
-          loadLocalFontOnce("LXGWWenKaiGBLite")
-        );
-      } else {
-        tasks.push(loadLocalFontOnce("AlimamaDaoLiTi"));
-      }
+      await loadLocalFontOnce("AlimamaDaoLiTi");
     } else if (fontStyle === "xing-shu") {
-      if (scriptVariant === "traditional") {
-        tasks.push(
-          loadLocalFontOnce("HanWangXingShu"),
-          loadLocalFontOnce("MaShanZheng"),
-          loadLocalFontOnce("LXGWWenKaiGBLite")
-        );
-      } else {
-        tasks.push(loadLocalFontOnce("MaShanZheng"));
-      }
+      await loadLocalFontOnce("MaShanZheng");
     } else {
-      tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
+      await loadLocalFontOnce("LXGWWenKaiGBLite");
     }
-
-    await Promise.allSettled(tasks);
   } catch {
     // Fallback fonts will still render gracefully
   }
@@ -1053,38 +1030,36 @@ export async function renderCoupletCanvas(
           PRINT_SHEET_BG_PATHS[printVariant]
         );
 
-  const scriptVariant = config.scriptVariant ?? "traditional";
+  // 汉隶书与行书为纯简体字库，自动以简体渲染以保证 100% 字形统一；欧体/颜体楷书完整支持繁简切换
+  const isSimplifiedOnlyFont =
+    config.fontStyle === "cao-quan" || config.fontStyle === "xing-shu";
+  const effectiveScript: ScriptVariant = isSimplifiedOnlyFont
+    ? "simplified"
+    : (config.scriptVariant ?? "traditional");
+
   const displayConfig: CoupletConfig = {
     ...config,
-    upperLine: formatCoupletScript(config.upperLine, scriptVariant),
-    lowerLine: formatCoupletScript(config.lowerLine, scriptVariant),
+    scriptVariant: effectiveScript,
+    upperLine: formatCoupletScript(config.upperLine, effectiveScript),
+    lowerLine: formatCoupletScript(config.lowerLine, effectiveScript),
     horizontalScroll: formatCoupletScript(
       config.horizontalScroll,
-      scriptVariant
+      effectiveScript
     ),
-    fuChar: formatCoupletScript(config.fuChar, scriptVariant),
-    signatureText: formatCoupletScript(config.signatureText, scriptVariant),
-    sealText: formatCoupletScript(config.sealText, scriptVariant),
+    fuChar: formatCoupletScript(config.fuChar, effectiveScript),
+    signatureText: formatCoupletScript(config.signatureText, effectiveScript),
+    sealText: formatCoupletScript(config.sealText, effectiveScript),
   };
 
   const [, loadedBackdropImg] = await Promise.all([
-    ensureCalligraphyFontsLoaded(config.fontStyle, scriptVariant),
+    ensureCalligraphyFontsLoaded(config.fontStyle),
     backdropPromise,
   ]);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const baseFontMeta = getFontMeta(config.fontStyle);
-  const fontMeta = {
-    ...baseFontMeta,
-    canvasFontFamily:
-      scriptVariant === "traditional" && config.fontStyle === "cao-quan"
-        ? "'HanWangLiShu', 'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', serif"
-        : scriptVariant === "traditional" && config.fontStyle === "xing-shu"
-          ? "'HanWangXingShu', 'MaShanZheng', 'LXGWWenKaiGBLite', 'Kaiti SC', serif"
-          : baseFontMeta.canvasFontFamily,
-  };
+  const fontMeta = getFontMeta(config.fontStyle);
   const paper = getPaperMeta(config.paperStyle);
   const ink = getInkMeta(config.inkColor);
 
