@@ -938,45 +938,30 @@ export function getCoupletHotspots(
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 const DOOR_SCENE_BASE_PATHS: Record<DoorSceneVariant, string[]> = {
-  palace: [
-    "/images/door-palace.jpg",
-    "/images/door-palace.jpeg",
-    "/images/door-palace.png",
-    "/images/door-scene-bg.jpeg",
-  ],
-  "jiangnan-snow": [
-    "/images/door-jiangnan-snow.jpg",
-    "/images/door-jiangnan-snow.jpeg",
-    "/images/door-jiangnan-snow.png",
-    "/images/door-scene-bg.jpeg",
-  ],
-  courtyard: [
-    "/images/door-courtyard.jpg",
-    "/images/door-courtyard.jpeg",
-    "/images/door-courtyard.png",
-    "/images/door-scene-bg.jpeg",
-  ],
+  palace: ["/images/door-palace.jpg"],
+  "jiangnan-snow": ["/images/door-jiangnan-snow.jpg"],
+  courtyard: ["/images/door-courtyard.jpg"],
 };
 
 const PRINT_SHEET_BG_PATHS: Record<PrintSheetVariant, string[]> = {
-  brocade: [
-    "/images/print-sheet-bg.jpg",
-    "/images/print-sheet-bg.jpeg",
-    "/images/print-sheet-bg.png",
-  ],
-  shanshui: [
-    "/images/print-sheet-shanshui.jpg",
-    "/images/print-sheet-shanshui.jpeg",
-    "/images/print-sheet-shanshui.png",
-    "/images/print-sheet-bg.jpg",
-  ],
-  qingming: [
-    "/images/print-sheet-qingming.jpg",
-    "/images/print-sheet-qingming.jpeg",
-    "/images/print-sheet-qingming.png",
-    "/images/print-sheet-bg.jpg",
-  ],
+  brocade: ["/images/print-sheet-bg.jpg"],
+  shanshui: ["/images/print-sheet-shanshui.jpg"],
+  qingming: ["/images/print-sheet-qingming.jpg"],
 };
+
+export function preloadSceneBackdrops(): void {
+  if (typeof window === "undefined") return;
+  const allEntries: [string, string[]][] = [
+    ["door-palace", DOOR_SCENE_BASE_PATHS.palace],
+    ["door-courtyard", DOOR_SCENE_BASE_PATHS.courtyard],
+    ["print-sheet-qingming", PRINT_SHEET_BG_PATHS.qingming],
+    ["print-sheet-brocade", PRINT_SHEET_BG_PATHS.brocade],
+    ["print-sheet-shanshui", PRINT_SHEET_BG_PATHS.shanshui],
+  ];
+  for (const [key, paths] of allEntries) {
+    void loadCachedBackdrop(key, paths);
+  }
+}
 
 function loadSingleImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -1040,7 +1025,21 @@ export async function renderCoupletCanvas(
   printVariant: PrintSheetVariant = "brocade"
 ): Promise<void> {
   const sampleText = `${config.upperLine}${config.lowerLine}${config.horizontalScroll}${config.fuChar}${config.signatureText}${config.sealText}麦芽糖墨韵对联`;
-  await ensureCalligraphyFontsLoaded(config.fontStyle, sampleText);
+  const backdropPromise =
+    mode === "door-scene"
+      ? loadCachedBackdrop(
+          `door-${doorVariant}`,
+          DOOR_SCENE_BASE_PATHS[doorVariant]
+        )
+      : loadCachedBackdrop(
+          `print-sheet-${printVariant}`,
+          PRINT_SHEET_BG_PATHS[printVariant]
+        );
+
+  const [, loadedBackdropImg] = await Promise.all([
+    ensureCalligraphyFontsLoaded(config.fontStyle, sampleText),
+    backdropPromise,
+  ]);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -1055,10 +1054,7 @@ export async function renderCoupletCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    const backdropImg = await loadCachedBackdrop(
-      `door-${doorVariant}`,
-      DOOR_SCENE_BASE_PATHS[doorVariant]
-    );
+    const backdropImg = loadedBackdropImg;
     if (backdropImg) {
       drawCoverImage(ctx, backdropImg, width, height);
       const vignette = ctx.createRadialGradient(
@@ -1159,10 +1155,7 @@ export async function renderCoupletCanvas(
     canvas.width = width;
     canvas.height = height;
 
-    const printBgImg = await loadCachedBackdrop(
-      `print-sheet-${printVariant}`,
-      PRINT_SHEET_BG_PATHS[printVariant]
-    );
+    const printBgImg = loadedBackdropImg;
     if (printBgImg) {
       drawCoverImage(ctx, printBgImg, width, height);
     } else {

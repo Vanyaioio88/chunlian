@@ -20,6 +20,7 @@ import {
 } from "@/data/couplets";
 import {
   getCoupletHotspots,
+  preloadSceneBackdrops,
   renderCoupletCanvas,
   type CoupletRegionId,
 } from "@/lib/couplet-canvas";
@@ -157,8 +158,7 @@ export function CoupletPreview({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const delay = hasRenderedOnceRef.current ? 16 : 50;
-    const renderTimer = window.setTimeout(() => {
+    const runRender = () => {
       renderCoupletCanvas(
         canvas,
         config,
@@ -167,12 +167,24 @@ export function CoupletPreview({
         printVariant
       ).then(() => {
         if (!cancelled) {
+          const wasFirst = !hasRenderedOnceRef.current;
           hasRenderedOnceRef.current = true;
           setInitialLoading(false);
+          if (wasFirst) {
+            window.setTimeout(() => preloadSceneBackdrops(), 500);
+          }
         }
       });
-    }, delay);
+    };
 
+    if (!hasRenderedOnceRef.current) {
+      runRender();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const renderTimer = window.setTimeout(runRender, 16);
     return () => {
       cancelled = true;
       window.clearTimeout(renderTimer);

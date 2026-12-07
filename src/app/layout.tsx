@@ -16,6 +16,18 @@ export default function RootLayout({
     <html lang="zh-CN" className="h-full antialiased">
       <head>
         <link
+          rel="preload"
+          as="image"
+          href="/images/homepage-bg.jpg"
+          fetchPriority="high"
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="/images/door-jiangnan-snow.jpg"
+          fetchPriority="high"
+        />
+        <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
         />
