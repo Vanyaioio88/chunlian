@@ -682,7 +682,7 @@ export function CoupletPreview({
           <p className="text-sm font-semibold text-[#2E241E]">
             字体
           </p>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
             {FONT_STYLE_OPTIONS.map((font) => {
               const active = config.fontStyle === font.id;
               return (
@@ -693,14 +693,14 @@ export function CoupletPreview({
                   onClick={() =>
                     onConfigChange({ ...config, fontStyle: font.id })
                   }
-                  className={`flex items-center justify-center rounded-xl border px-1 py-2.5 text-center transition-all ${
+                  className={`flex items-center justify-center rounded-xl border px-1.5 py-2.5 text-center transition-all ${
                     active
                       ? "border-[#B31B1B] bg-[#B31B1B]/5"
                       : "border-[#E6D9C5] bg-white hover:border-[#CCA872]"
                   }`}
                 >
                   <p
-                    className="w-full text-center text-[15px] font-semibold leading-tight text-[#1F1A17] sm:text-base"
+                    className="w-full whitespace-nowrap text-center text-[15px] font-semibold leading-tight text-[#1F1A17] sm:text-base"
                     style={{
                       fontFamily: font.fontFamily,
                       fontWeight: font.weight,

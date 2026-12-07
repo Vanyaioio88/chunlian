@@ -27,10 +27,6 @@ export default function RootLayout({
           href="/images/door-jiangnan-snow.jpg"
           fetchPriority="high"
         />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
-        />
       </head>
       <body className="min-h-full flex flex-col selection:bg-[#B31B1B]/15 selection:text-[#8E1515]">
         {children}

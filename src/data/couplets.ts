@@ -44,10 +44,9 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "欧体楷书",
     shortName: "欧体",
     subtitle: "险峻挺拔、法度严谨，取意欧阳询楷书",
-    fontFamily:
-      "'LXGW WenKai Screen', 'cwTeXQKaiZH', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+    fontFamily: "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     canvasFontFamily:
-      "'LXGW WenKai Screen', 'cwTeXQKaiZH', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+      "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     badge: "法度谨严",
     letterScale: 0.98,
     weight: 400,
@@ -57,10 +56,9 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "颜体楷书",
     shortName: "颜体",
     subtitle: "宽博厚重、筋骨雄健，取意颜真卿楷书",
-    fontFamily:
-      "'LXGW WenKai Screen', 'cwTeXQKaiZH', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+    fontFamily: "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     canvasFontFamily:
-      "'LXGW WenKai Screen', 'cwTeXQKaiZH', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+      "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     badge: "雄浑大气",
     letterScale: 1.02,
     weight: 700,

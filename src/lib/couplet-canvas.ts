@@ -29,7 +29,7 @@ const loadedFontPromises = new Map<string, Promise<void>>();
 const LOCAL_FONT_URLS: Record<string, string> = {
   AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.ttf",
   MaShanZheng: "/fonts/MaShanZheng-Regular.ttf",
-  cwTeXQKaiZH: "/fonts/cwTeXQKaiZH-Medium.ttf",
+  LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.ttf",
 };
 
 async function loadLocalFontOnce(family: string): Promise<void> {
@@ -59,25 +59,20 @@ async function loadLocalFontOnce(family: string): Promise<void> {
 }
 
 export async function ensureCalligraphyFontsLoaded(
-  fontStyle?: CalligraphyStyleId,
-  sampleText = "春福"
+  fontStyle?: CalligraphyStyleId
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
     await document.fonts.ready;
-    const text = sampleText.trim() || "春福";
 
     if (fontStyle === "cao-quan" || fontStyle === "shi-chen") {
       await loadLocalFontOnce("AlimamaDaoLiTi");
     } else if (fontStyle === "xing-shu") {
       await loadLocalFontOnce("MaShanZheng");
     } else {
-      // 楷书优先按字加载分片霞鹜文楷（仅几十 KB，简体全覆盖）
-      await Promise.allSettled([
-        document.fonts.load(`400 48px "LXGW WenKai Screen"`, text),
-        loadLocalFontOnce("AlimamaDaoLiTi"),
-      ]);
+      // 楷书直接加载本站自托管全简体字库（国内微信 100% 直连，零缺字）
+      await loadLocalFontOnce("LXGWWenKaiGBLite");
     }
   } catch {
     // Fallback fonts will still render gracefully
@@ -1024,7 +1019,6 @@ export async function renderCoupletCanvas(
   doorVariant: DoorSceneVariant = "palace",
   printVariant: PrintSheetVariant = "brocade"
 ): Promise<void> {
-  const sampleText = `${config.upperLine}${config.lowerLine}${config.horizontalScroll}${config.fuChar}${config.signatureText}${config.sealText}麦芽糖墨韵对联`;
   const backdropPromise =
     mode === "door-scene"
       ? loadCachedBackdrop(
@@ -1037,7 +1031,7 @@ export async function renderCoupletCanvas(
         );
 
   const [, loadedBackdropImg] = await Promise.all([
-    ensureCalligraphyFontsLoaded(config.fontStyle, sampleText),
+    ensureCalligraphyFontsLoaded(config.fontStyle),
     backdropPromise,
   ]);
 
@@ -1244,7 +1238,7 @@ export async function renderCoupletCanvas(
     // Subtle bottom studio colophon
     ctx.save();
     ctx.fillStyle = "rgba(86, 58, 38, 0.78)";
-    ctx.font = "400 22px 'LXGW WenKai Screen', 'Kaiti SC', serif";
+    ctx.font = "400 22px 'LXGWWenKaiGBLite', 'Kaiti SC', serif";
     ctx.textAlign = "center";
     ctx.fillText(
       `麦芽糖 · 墨韵对联 · ${fontMeta.name} · ${paper.name} · ${
