@@ -21,6 +21,7 @@ export const DEFAULT_COUPLET_CONFIG: CoupletConfig = {
   inkColor: "ink-black",
   borderStyle: "cloud-fret",
   layoutDirection: "traditional",
+  scriptVariant: "traditional",
   signatureText: "丁未新春敬书",
   sealText: "麦芽糖",
   showSeal: true,
@@ -68,8 +69,10 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "曹全碑隶书",
     shortName: "曹全",
     subtitle: "秀逸舒展、蚕头燕尾，取意曹全碑",
-    fontFamily: "var(--font-lishu), 'Baoli SC', 'STLiti', 'LiSu', serif",
-    canvasFontFamily: "'AlimamaDaoLiTi', 'Baoli SC', 'STLiti', 'LiSu', serif",
+    fontFamily:
+      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+    canvasFontFamily:
+      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
     badge: "秀逸灵动",
     letterScale: 0.94,
     weight: 400,
@@ -79,8 +82,10 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "史晨碑隶书",
     shortName: "史晨",
     subtitle: "端严方正、波磔分明，取意史晨碑",
-    fontFamily: "var(--font-lishu), 'Baoli SC', 'STLiti', 'LiSu', serif",
-    canvasFontFamily: "'AlimamaDaoLiTi', 'Baoli SC', 'STLiti', 'LiSu', serif",
+    fontFamily:
+      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+    canvasFontFamily:
+      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
     badge: "端庄古拙",
     letterScale: 0.9,
     weight: 600,
@@ -90,8 +95,10 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "行书",
     shortName: "行书",
     subtitle: "行笔流畅、气韵贯通，适合喜庆对联",
-    fontFamily: "var(--font-maobi), 'Kaiti SC', 'STKaiti', serif",
-    canvasFontFamily: "'MaShanZheng', 'Kaiti SC', 'STKaiti', serif",
+    fontFamily:
+      "var(--font-maobi), 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', serif",
+    canvasFontFamily:
+      "'MaShanZheng', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', serif",
     badge: "灵动流畅",
     letterScale: 1.02,
     weight: 400,

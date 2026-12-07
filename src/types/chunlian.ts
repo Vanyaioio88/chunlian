@@ -19,6 +19,8 @@ export type FuStyleId = "upright" | "inverted" | "none";
 
 export type LayoutDirection = "traditional" | "modern";
 
+export type ScriptVariant = "traditional" | "simplified";
+
 export type PreviewSceneMode = "door-scene" | "print-sheet";
 
 export type DoorSceneVariant = "palace" | "jiangnan-snow" | "courtyard";
@@ -36,6 +38,7 @@ export interface CoupletConfig {
   inkColor: InkColorId;
   borderStyle: BorderStyleId;
   layoutDirection: LayoutDirection;
+  scriptVariant: ScriptVariant;
   signatureText: string;
   sealText: string;
   showSeal: boolean;

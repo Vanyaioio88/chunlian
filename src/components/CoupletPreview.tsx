@@ -382,6 +382,38 @@ export function CoupletPreview({
             <MousePointerClick className="h-3.5 w-3.5 text-[#B31B1B]/75" />
             <span>点击对联改字</span>
           </span>
+          <div
+            className="inline-flex rounded-xl border border-[#DFD1BC] bg-white/85 p-0.5"
+            role="group"
+            aria-label="繁简切换"
+          >
+            <button
+              type="button"
+              onClick={() =>
+                onConfigChange({ ...config, scriptVariant: "traditional" })
+              }
+              className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
+                config.scriptVariant === "traditional"
+                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                  : "text-[#6B5A4C] hover:text-[#1F1A17]"
+              }`}
+            >
+              繁
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onConfigChange({ ...config, scriptVariant: "simplified" })
+              }
+              className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
+                config.scriptVariant === "simplified"
+                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                  : "text-[#6B5A4C] hover:text-[#1F1A17]"
+              }`}
+            >
+              简
+            </button>
+          </div>
           <button
             type="button"
             onClick={handleShufflePreset}

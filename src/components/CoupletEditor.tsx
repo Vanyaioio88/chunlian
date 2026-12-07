@@ -184,32 +184,63 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                     </div>
                   </div>
 
-                  <div>
-                    <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
-                      张贴方向
-                    </span>
-                    <div className="flex items-center gap-4 rounded-xl border border-[#DFD1BC] bg-white px-3 py-2">
-                      {(
-                        [
-                          { id: "traditional", label: "传统右起" },
-                          { id: "modern", label: "现代左起" },
-                        ] as { id: LayoutDirection; label: string }[]
-                      ).map((opt) => (
-                        <label
-                          key={opt.id}
-                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#5A4C42]"
-                        >
-                          <input
-                            type="radio"
-                            name="layoutDirection"
-                            value={opt.id}
-                            checked={config.layoutDirection === opt.id}
-                            onChange={() => update("layoutDirection", opt.id)}
-                            className="h-3.5 w-3.5 accent-[#B31B1B]"
-                          />
-                          <span>{opt.label}</span>
-                        </label>
-                      ))}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
+                        张贴方向
+                      </span>
+                      <div className="flex items-center gap-4 rounded-xl border border-[#DFD1BC] bg-white px-3 py-2">
+                        {(
+                          [
+                            { id: "traditional", label: "传统右起" },
+                            { id: "modern", label: "现代左起" },
+                          ] as { id: LayoutDirection; label: string }[]
+                        ).map((opt) => (
+                          <label
+                            key={opt.id}
+                            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#5A4C42]"
+                          >
+                            <input
+                              type="radio"
+                              name="layoutDirection"
+                              value={opt.id}
+                              checked={config.layoutDirection === opt.id}
+                              onChange={() => update("layoutDirection", opt.id)}
+                              className="h-3.5 w-3.5 accent-[#B31B1B]"
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
+                        字形繁简
+                      </span>
+                      <div className="flex items-center gap-4 rounded-xl border border-[#DFD1BC] bg-white px-3 py-2">
+                        {(
+                          [
+                            { id: "traditional", label: "繁體" },
+                            { id: "simplified", label: "简体" },
+                          ] as const
+                        ).map((opt) => (
+                          <label
+                            key={opt.id}
+                            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#5A4C42]"
+                          >
+                            <input
+                              type="radio"
+                              name="scriptVariant"
+                              value={opt.id}
+                              checked={config.scriptVariant === opt.id}
+                              onChange={() => update("scriptVariant", opt.id)}
+                              className="h-3.5 w-3.5 accent-[#B31B1B]"
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import {
   type InkColorOption,
   type PaperStyleOption,
 } from "@/data/couplets";
+import { formatCoupletScript } from "@/lib/chinese-script";
 import type {
   BorderStyleId,
   CalligraphyStyleId,
@@ -12,6 +13,7 @@ import type {
   DoorSceneVariant,
   PreviewSceneMode,
   PrintSheetVariant,
+  ScriptVariant,
 } from "@/types/chunlian";
 
 function mulberry32(seed: number) {
@@ -59,21 +61,30 @@ async function loadLocalFontOnce(family: string): Promise<void> {
 }
 
 export async function ensureCalligraphyFontsLoaded(
-  fontStyle?: CalligraphyStyleId
+  fontStyle?: CalligraphyStyleId,
+  scriptVariant: ScriptVariant = "traditional"
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
     await document.fonts.ready;
+    const tasks: Promise<void>[] = [];
 
     if (fontStyle === "cao-quan" || fontStyle === "shi-chen") {
-      await loadLocalFontOnce("AlimamaDaoLiTi");
+      tasks.push(loadLocalFontOnce("AlimamaDaoLiTi"));
+      if (scriptVariant === "traditional") {
+        tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
+      }
     } else if (fontStyle === "xing-shu") {
-      await loadLocalFontOnce("MaShanZheng");
+      tasks.push(loadLocalFontOnce("MaShanZheng"));
+      if (scriptVariant === "traditional") {
+        tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
+      }
     } else {
-      // 楷书直接加载本站自托管全简体字库（国内微信 100% 直连，零缺字）
-      await loadLocalFontOnce("LXGWWenKaiGBLite");
+      tasks.push(loadLocalFontOnce("LXGWWenKaiGBLite"));
     }
+
+    await Promise.allSettled(tasks);
   } catch {
     // Fallback fonts will still render gracefully
   }
@@ -1030,8 +1041,22 @@ export async function renderCoupletCanvas(
           PRINT_SHEET_BG_PATHS[printVariant]
         );
 
+  const scriptVariant = config.scriptVariant ?? "traditional";
+  const displayConfig: CoupletConfig = {
+    ...config,
+    upperLine: formatCoupletScript(config.upperLine, scriptVariant),
+    lowerLine: formatCoupletScript(config.lowerLine, scriptVariant),
+    horizontalScroll: formatCoupletScript(
+      config.horizontalScroll,
+      scriptVariant
+    ),
+    fuChar: formatCoupletScript(config.fuChar, scriptVariant),
+    signatureText: formatCoupletScript(config.signatureText, scriptVariant),
+    sealText: formatCoupletScript(config.sealText, scriptVariant),
+  };
+
   const [, loadedBackdropImg] = await Promise.all([
-    ensureCalligraphyFontsLoaded(config.fontStyle),
+    ensureCalligraphyFontsLoaded(config.fontStyle, scriptVariant),
     backdropPromise,
   ]);
 
@@ -1083,8 +1108,8 @@ export async function renderCoupletCanvas(
       hpY,
       hpW,
       hpH,
-      config.horizontalScroll,
-      config,
+      displayConfig.horizontalScroll,
+      displayConfig,
       paper,
       ink,
       fontMeta
@@ -1097,7 +1122,7 @@ export async function renderCoupletCanvas(
     const leftX = 74;
     const rightX = width - 74 - scrollW;
 
-    const isTraditional = config.layoutDirection === "traditional";
+    const isTraditional = displayConfig.layoutDirection === "traditional";
     const upperX = isTraditional ? rightX : leftX;
     const lowerX = isTraditional ? leftX : rightX;
 
@@ -1107,8 +1132,8 @@ export async function renderCoupletCanvas(
       scrollY,
       scrollW,
       scrollH,
-      config.upperLine,
-      config,
+      displayConfig.upperLine,
+      displayConfig,
       paper,
       ink,
       fontMeta,
@@ -1122,8 +1147,8 @@ export async function renderCoupletCanvas(
       scrollY,
       scrollW,
       scrollH,
-      config.lowerLine,
-      config,
+      displayConfig.lowerLine,
+      displayConfig,
       paper,
       ink,
       fontMeta,
@@ -1137,7 +1162,7 @@ export async function renderCoupletCanvas(
       width / 2,
       690,
       220,
-      config,
+      displayConfig,
       paper,
       ink,
       fontMeta
@@ -1175,8 +1200,8 @@ export async function renderCoupletCanvas(
       88,
       hpW,
       hpH,
-      config.horizontalScroll,
-      config,
+      displayConfig.horizontalScroll,
+      displayConfig,
       paper,
       ink,
       fontMeta
@@ -1189,7 +1214,7 @@ export async function renderCoupletCanvas(
     const leftX = 164;
     const rightX = width - 164 - scrollW;
 
-    const isTraditional = config.layoutDirection === "traditional";
+    const isTraditional = displayConfig.layoutDirection === "traditional";
     const upperX = isTraditional ? rightX : leftX;
     const lowerX = isTraditional ? leftX : rightX;
 
@@ -1199,8 +1224,8 @@ export async function renderCoupletCanvas(
       scrollY,
       scrollW,
       scrollH,
-      config.upperLine,
-      config,
+      displayConfig.upperLine,
+      displayConfig,
       paper,
       ink,
       fontMeta,
@@ -1214,8 +1239,8 @@ export async function renderCoupletCanvas(
       scrollY,
       scrollW,
       scrollH,
-      config.lowerLine,
-      config,
+      displayConfig.lowerLine,
+      displayConfig,
       paper,
       ink,
       fontMeta,
@@ -1229,7 +1254,7 @@ export async function renderCoupletCanvas(
       width / 2,
       860,
       250,
-      config,
+      displayConfig,
       paper,
       ink,
       fontMeta
