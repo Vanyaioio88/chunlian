@@ -387,39 +387,47 @@ export function CoupletPreview({
             role="group"
             aria-label="繁简切换"
           >
-            <button
-              type="button"
-              onClick={() => {
-                const isSimplifiedOnly =
-                  config.fontStyle === "cao-quan" ||
-                  config.fontStyle === "xing-shu";
-                onConfigChange({
-                  ...config,
-                  scriptVariant: "traditional",
-                  fontStyle: isSimplifiedOnly ? "ou-kai" : config.fontStyle,
-                });
-              }}
-              className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
-                config.scriptVariant === "traditional"
-                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
-                  : "text-[#6B5A4C] hover:text-[#1F1A17]"
-              }`}
-            >
-              繁
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onConfigChange({ ...config, scriptVariant: "simplified" })
-              }
-              className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
-                config.scriptVariant === "simplified"
-                  ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
-                  : "text-[#6B5A4C] hover:text-[#1F1A17]"
-              }`}
-            >
-              简
-            </button>
+            {(() => {
+              const isSimplifiedOnly =
+                config.fontStyle === "cao-quan" ||
+                config.fontStyle === "xing-shu";
+              return (
+                <>
+                  <button
+                    type="button"
+                    disabled={isSimplifiedOnly}
+                    title={
+                      isSimplifiedOnly ? "汉隶书与行书仅支持简体" : "切换为繁體"
+                    }
+                    onClick={() =>
+                      onConfigChange({ ...config, scriptVariant: "traditional" })
+                    }
+                    className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
+                      isSimplifiedOnly
+                        ? "cursor-not-allowed text-[#B5A798] opacity-50"
+                        : config.scriptVariant === "traditional"
+                          ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                          : "text-[#6B5A4C] hover:text-[#1F1A17]"
+                    }`}
+                  >
+                    繁
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onConfigChange({ ...config, scriptVariant: "simplified" })
+                    }
+                    className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
+                      isSimplifiedOnly || config.scriptVariant === "simplified"
+                        ? "bg-[#B31B1B] text-[#FAF5EC] shadow-xs"
+                        : "text-[#6B5A4C] hover:text-[#1F1A17]"
+                    }`}
+                  >
+                    简
+                  </button>
+                </>
+              );
+            })()}
           </div>
           <button
             type="button"

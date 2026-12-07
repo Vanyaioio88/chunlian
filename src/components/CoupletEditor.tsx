@@ -219,8 +219,14 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                     </div>
 
                     <div>
-                      <span className="mb-1 block text-xs font-medium text-[#5A4C42]">
-                        字形繁简
+                      <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#5A4C42]">
+                        <span>字形繁简</span>
+                        {(config.fontStyle === "cao-quan" ||
+                          config.fontStyle === "xing-shu") && (
+                          <span className="text-[11px] font-normal text-[#9A8978]">
+                            （当前书体仅简体）
+                          </span>
+                        )}
                       </span>
                       <div className="flex items-center gap-4 rounded-xl border border-[#DFD1BC] bg-white px-3 py-2">
                         {(
@@ -228,34 +234,37 @@ export function CoupletEditor({ config, onChange }: CoupletEditorProps) {
                             { id: "traditional", label: "繁體" },
                             { id: "simplified", label: "简体" },
                           ] as const
-                        ).map((opt) => (
-                          <label
-                            key={opt.id}
-                            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#5A4C42]"
-                          >
-                            <input
-                              type="radio"
-                              name="scriptVariant"
-                              value={opt.id}
-                              checked={config.scriptVariant === opt.id}
-                              onChange={() => {
-                                const isSimplifiedOnly =
-                                  config.fontStyle === "cao-quan" ||
-                                  config.fontStyle === "xing-shu";
-                                onChange({
-                                  ...config,
-                                  scriptVariant: opt.id,
-                                  fontStyle:
-                                    opt.id === "traditional" && isSimplifiedOnly
-                                      ? "ou-kai"
-                                      : config.fontStyle,
-                                });
-                              }}
-                              className="h-3.5 w-3.5 accent-[#B31B1B]"
-                            />
-                            <span>{opt.label}</span>
-                          </label>
-                        ))}
+                        ).map((opt) => {
+                          const isSimplifiedOnly =
+                            config.fontStyle === "cao-quan" ||
+                            config.fontStyle === "xing-shu";
+                          const isDisabled =
+                            isSimplifiedOnly && opt.id === "traditional";
+                          const isChecked = isSimplifiedOnly
+                            ? opt.id === "simplified"
+                            : config.scriptVariant === opt.id;
+                          return (
+                            <label
+                              key={opt.id}
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${
+                                isDisabled
+                                  ? "cursor-not-allowed text-[#B5A798] opacity-55"
+                                  : "cursor-pointer text-[#5A4C42]"
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="scriptVariant"
+                                value={opt.id}
+                                disabled={isDisabled}
+                                checked={isChecked}
+                                onChange={() => update("scriptVariant", opt.id)}
+                                className="h-3.5 w-3.5 accent-[#B31B1B] disabled:cursor-not-allowed"
+                              />
+                              <span>{opt.label}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
