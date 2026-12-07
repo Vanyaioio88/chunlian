@@ -24,47 +24,64 @@ function mulberry32(seed: number) {
   };
 }
 
-let fontLoadPromise: Promise<void> | null = null;
+const loadedFontPromises = new Map<string, Promise<void>>();
 
-export async function ensureCalligraphyFontsLoaded(): Promise<void> {
-  if (typeof window === "undefined") return;
-  if (fontLoadPromise) return fontLoadPromise;
+const LOCAL_FONT_URLS: Record<string, string> = {
+  AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.ttf",
+  MaShanZheng: "/fonts/MaShanZheng-Regular.ttf",
+  cwTeXQKaiZH: "/fonts/cwTeXQKaiZH-Medium.ttf",
+};
 
-  fontLoadPromise = (async () => {
+async function loadLocalFontOnce(family: string): Promise<void> {
+  const url = LOCAL_FONT_URLS[family];
+  if (!url) return;
+  const existing = loadedFontPromises.get(family);
+  if (existing) return existing;
+
+  const promise = (async () => {
     try {
-      await document.fonts.ready;
-      const fontConfigs = [
-        { family: "AlimamaDaoLiTi", url: "/fonts/AlimamaDaoLiTi.ttf" },
-        { family: "cwTeXQKaiZH", url: "/fonts/cwTeXQKaiZH-Medium.ttf" },
-        { family: "LXGWWenKai", url: "/fonts/LXGWWenKai-Regular.ttf" },
-        { family: "MaShanZheng", url: "/fonts/MaShanZheng-Regular.ttf" },
-      ];
-
-      await Promise.allSettled(
-        fontConfigs.map(async ({ family, url }) => {
-          const alreadyLoaded = Array.from(document.fonts).some(
-            (f) => f.family.replace(/['"]/g, "") === family && f.status === "loaded"
-          );
-          if (alreadyLoaded) return;
-          const face = new FontFace(family, `url(${url})`);
-          const loaded = await face.load();
-          document.fonts.add(loaded);
-        })
+      const alreadyLoaded = Array.from(document.fonts).some(
+        (f) => f.family.replace(/['"]/g, "") === family && f.status === "loaded"
       );
-
-      // Trigger Google font MaShanZheng if available in CSS
-      await Promise.allSettled([
-        document.fonts.load("48px MaShanZheng"),
-        document.fonts.load("48px AlimamaDaoLiTi"),
-        document.fonts.load("48px cwTeXQKaiZH"),
-        document.fonts.load("48px LXGWWenKai"),
-      ]);
+      if (!alreadyLoaded) {
+        const face = new FontFace(family, `url(${url})`, { weight: "100 900" });
+        const loaded = await face.load();
+        document.fonts.add(loaded);
+      }
+      await document.fonts.load(`400 48px "${family}"`);
     } catch {
-      // Fallback fonts will still render gracefully
+      loadedFontPromises.delete(family);
     }
   })();
 
-  return fontLoadPromise;
+  loadedFontPromises.set(family, promise);
+  return promise;
+}
+
+export async function ensureCalligraphyFontsLoaded(
+  fontStyle?: CalligraphyStyleId,
+  sampleText = "春福"
+): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  try {
+    await document.fonts.ready;
+    const text = sampleText.trim() || "春福";
+
+    if (fontStyle === "cao-quan" || fontStyle === "shi-chen") {
+      await loadLocalFontOnce("AlimamaDaoLiTi");
+    } else if (fontStyle === "xing-shu") {
+      await loadLocalFontOnce("MaShanZheng");
+    } else {
+      // 楷书优先按字加载分片霞鹜文楷（仅几十 KB，简体全覆盖）
+      await Promise.allSettled([
+        document.fonts.load(`400 48px "LXGW WenKai Screen"`, text),
+        loadLocalFontOnce("AlimamaDaoLiTi"),
+      ]);
+    }
+  } catch {
+    // Fallback fonts will still render gracefully
+  }
 }
 
 function getFontMeta(fontStyle: CalligraphyStyleId) {
@@ -256,15 +273,24 @@ function drawCalligraphyChar(
   weight = 400
 ) {
   ctx.save();
-  ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
+  // Always use 400 in canvas font string so iOS Safari never drops custom fonts on synthetic bold
+  ctx.font = `400 ${fontSize}px ${fontFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  const extraStroke =
+    weight >= 700 ? fontSize * 0.026 : weight >= 600 ? fontSize * 0.016 : 0;
 
   if (ink.id === "ink-black") {
     // Subtle ink bleed halo
     ctx.shadowColor = ink.glowColor;
     ctx.shadowBlur = 3;
     ctx.fillStyle = ink.color;
+    if (extraStroke > 0) {
+      ctx.strokeStyle = ink.color;
+      ctx.lineWidth = extraStroke;
+      ctx.strokeText(char, cx, cy);
+    }
     ctx.fillText(char, cx, cy);
 
     // Inner concentrated ink core
@@ -287,6 +313,11 @@ function drawCalligraphyChar(
     ctx.shadowBlur = 3;
     ctx.shadowOffsetY = 1.5;
     ctx.fillStyle = grad;
+    if (extraStroke > 0) {
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = extraStroke;
+      ctx.strokeText(char, cx, cy);
+    }
     ctx.fillText(char, cx, cy);
   }
   ctx.restore();
@@ -1008,7 +1039,8 @@ export async function renderCoupletCanvas(
   doorVariant: DoorSceneVariant = "palace",
   printVariant: PrintSheetVariant = "brocade"
 ): Promise<void> {
-  await ensureCalligraphyFontsLoaded();
+  const sampleText = `${config.upperLine}${config.lowerLine}${config.horizontalScroll}${config.fuChar}${config.signatureText}${config.sealText}麦芽糖墨韵对联`;
+  await ensureCalligraphyFontsLoaded(config.fontStyle, sampleText);
 
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -1219,7 +1251,7 @@ export async function renderCoupletCanvas(
     // Subtle bottom studio colophon
     ctx.save();
     ctx.fillStyle = "rgba(86, 58, 38, 0.78)";
-    ctx.font = "400 22px 'LXGWWenKai', 'Kaiti SC', serif";
+    ctx.font = "400 22px 'LXGW WenKai Screen', 'Kaiti SC', serif";
     ctx.textAlign = "center";
     ctx.fillText(
       `麦芽糖 · 墨韵对联 · ${fontMeta.name} · ${paper.name} · ${

@@ -3,7 +3,7 @@
 @font-face {
   font-family: "AlimamaDaoLiTi";
   src: url("/fonts/AlimamaDaoLiTi.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -11,15 +11,7 @@
 @font-face {
   font-family: "cwTeXQKaiZH";
   src: url("/fonts/cwTeXQKaiZH-Medium.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "LXGWWenKai";
-  src: url("/fonts/LXGWWenKai-Regular.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -27,7 +19,7 @@
 @font-face {
   font-family: "MaShanZheng";
   src: url("/fonts/MaShanZheng-Regular.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -36,8 +28,8 @@
   --background: #f8f3ea;
   --foreground: #1f1a17;
   --font-lishu: "AlimamaDaoLiTi";
-  --font-kaishu: "cwTeXQKaiZH";
-  --font-wenkai: "LXGWWenKai";
+  --font-kaishu: "LXGW WenKai Screen", "cwTeXQKaiZH";
+  --font-wenkai: "LXGW WenKai Screen";
   --font-maobi: "MaShanZheng";
 
   --hero-title: #221a15;
@@ -74,8 +66,8 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: "LXGWWenKai", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    sans-serif;
+  font-family: "LXGW WenKai Screen", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
 }
 
 ::selection {
