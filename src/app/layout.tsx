@@ -56,6 +56,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col selection:bg-[#B31B1B]/15 selection:text-[#8E1515]">
         {children}
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "e973023ef7e747d494685780dd419f47"}'
+        />
       </body>
     </html>
   );
