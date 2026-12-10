@@ -45,9 +45,10 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "欧体楷书",
     shortName: "欧体",
     subtitle: "险峻挺拔、法度严谨，取意欧阳询楷书",
-    fontFamily: "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+    fontFamily:
+      "'LXGWWenKaiGBLiteCore', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     canvasFontFamily:
-      "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+      "'LXGWWenKaiGBLiteCore', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     badge: "法度谨严",
     letterScale: 0.98,
     weight: 400,
@@ -57,9 +58,10 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     name: "颜体楷书",
     shortName: "颜体",
     subtitle: "宽博厚重、筋骨雄健，取意颜真卿楷书",
-    fontFamily: "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+    fontFamily:
+      "'LXGWWenKaiGBLiteCore', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     canvasFontFamily:
-      "'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+      "'LXGWWenKaiGBLiteCore', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
     badge: "雄浑大气",
     letterScale: 1.02,
     weight: 700,
@@ -70,9 +72,9 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     shortName: "隶书",
     subtitle: "秀逸舒展、蚕头燕尾，古朴典雅",
     fontFamily:
-      "var(--font-lishu), 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+      "'AlimamaDaoLiTiCore', 'AlimamaDaoLiTi', 'LXGWWenKaiGBLiteCore', 'Baoli SC', 'STLiti', 'LiSu', serif",
     canvasFontFamily:
-      "'AlimamaDaoLiTi', 'LXGWWenKaiGBLite', 'Baoli SC', 'STLiti', 'LiSu', serif",
+      "'AlimamaDaoLiTiCore', 'AlimamaDaoLiTi', 'LXGWWenKaiGBLiteCore', 'Baoli SC', 'STLiti', 'LiSu', serif",
     badge: "古朴典雅",
     letterScale: 0.94,
     weight: 400,
@@ -83,9 +85,9 @@ export const FONT_STYLE_OPTIONS: FontStyleOption[] = [
     shortName: "行书",
     subtitle: "行笔流畅、气韵贯通，适合喜庆对联",
     fontFamily:
-      "var(--font-maobi), 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', serif",
+      "'MaShanZhengCore', 'MaShanZheng', 'LXGWWenKaiGBLiteCore', 'Kaiti SC', 'STKaiti', serif",
     canvasFontFamily:
-      "'MaShanZheng', 'LXGWWenKaiGBLite', 'Kaiti SC', 'STKaiti', serif",
+      "'MaShanZhengCore', 'MaShanZheng', 'LXGWWenKaiGBLiteCore', 'Kaiti SC', 'STKaiti', serif",
     badge: "灵动流畅",
     letterScale: 1.02,
     weight: 400,

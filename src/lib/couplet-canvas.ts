@@ -1,4 +1,6 @@
 import {
+  COUPLET_PRESETS,
+  DEFAULT_COUPLET_CONFIG,
   FONT_STYLE_OPTIONS,
   INK_COLOR_OPTIONS,
   PAPER_STYLE_OPTIONS,
@@ -29,10 +31,57 @@ function mulberry32(seed: number) {
 const loadedFontPromises = new Map<string, Promise<void>>();
 
 const LOCAL_FONT_URLS: Record<string, string> = {
+  AlimamaDaoLiTiCore: "/fonts/AlimamaDaoLiTi-core.woff2",
+  MaShanZhengCore: "/fonts/MaShanZheng-core.woff2",
+  LXGWWenKaiGBLiteCore: "/fonts/LXGWWenKaiGBLite-core.woff2",
   AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.woff2",
   MaShanZheng: "/fonts/MaShanZheng-Regular.woff2",
   LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.woff2",
 };
+
+let cachedCoreCharSet: Set<string> | null = null;
+
+function getCoreCharSet(): Set<string> {
+  if (cachedCoreCharSet) return cachedCoreCharSet;
+  const set = new Set<string>();
+  const add = (str: string) => {
+    for (const ch of Array.from(str)) set.add(ch);
+    for (const ch of Array.from(formatCoupletScript(str, "traditional"))) {
+      set.add(ch);
+    }
+    for (const ch of Array.from(formatCoupletScript(str, "simplified"))) {
+      set.add(ch);
+    }
+  };
+  add(DEFAULT_COUPLET_CONFIG.upperLine);
+  add(DEFAULT_COUPLET_CONFIG.lowerLine);
+  add(DEFAULT_COUPLET_CONFIG.horizontalScroll);
+  add(DEFAULT_COUPLET_CONFIG.fuChar);
+  add(DEFAULT_COUPLET_CONFIG.signatureText);
+  add(DEFAULT_COUPLET_CONFIG.sealText);
+  for (const p of COUPLET_PRESETS) {
+    add(p.upperLine);
+    add(p.lowerLine);
+    add(p.horizontalScroll);
+  }
+  add(
+    "春夏秋冬梅兰竹菊福禄寿喜财安康乐吉瑞祥和兴旺发达顺遂平安如意美满团圆家国天下山河岁月年丰人寿花开富贵竹报平安马到成功龙马精神金蛇狂舞玉兔迎春吉羊纳福鸿运当头步步高升事事顺心心想事成万事如意恭喜发财大吉大利招财进宝日进斗金生意兴隆财源广进前程似锦学业有成身体健康笑口常开阖家欢乐五福临门紫气东来春回大地万象更新辞旧迎新岁序更新丙午丁未戊申己酉庚戌辛亥壬子癸丑甲寅乙卯丙辰丁巳一二三四五六七八九十百千万亿麦芽糖"
+  );
+  cachedCoreCharSet = set;
+  return set;
+}
+
+function needsFullFont(sampleText?: string): boolean {
+  if (!sampleText) return false;
+  const core = getCoreCharSet();
+  for (const ch of Array.from(sampleText)) {
+    if (/\s/.test(ch)) continue;
+    if (/[\u4e00-\u9fff]/.test(ch) && !core.has(ch)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 async function loadLocalFontOnce(family: string): Promise<void> {
   const url = LOCAL_FONT_URLS[family];
@@ -61,18 +110,29 @@ async function loadLocalFontOnce(family: string): Promise<void> {
 }
 
 export async function ensureCalligraphyFontsLoaded(
-  fontStyle?: CalligraphyStyleId
+  fontStyle?: CalligraphyStyleId,
+  sampleText?: string
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
   try {
-    await document.fonts.ready;
-    if (fontStyle === "cao-quan") {
-      await loadLocalFontOnce("AlimamaDaoLiTi");
-    } else if (fontStyle === "xing-shu") {
-      await loadLocalFontOnce("MaShanZheng");
-    } else {
-      await loadLocalFontOnce("LXGWWenKaiGBLite");
+    const coreFamily =
+      fontStyle === "cao-quan"
+        ? "AlimamaDaoLiTiCore"
+        : fontStyle === "xing-shu"
+          ? "MaShanZhengCore"
+          : "LXGWWenKaiGBLiteCore";
+    const fullFamily =
+      fontStyle === "cao-quan"
+        ? "AlimamaDaoLiTi"
+        : fontStyle === "xing-shu"
+          ? "MaShanZheng"
+          : "LXGWWenKaiGBLite";
+
+    // 先秒级加载 ~230KB 核心子集；仅当用户输入了生僻/自定义字时才按需加载完整字库
+    await loadLocalFontOnce(coreFamily);
+    if (needsFullFont(sampleText)) {
+      await loadLocalFontOnce(fullFamily);
     }
   } catch {
     // Fallback fonts will still render gracefully
@@ -351,7 +411,7 @@ function drawSealStamp(
 
   if (chars.length <= 2) {
     const fs = size * 0.4;
-    ctx.font = `600 ${fs}px 'AlimamaDaoLiTi', 'cwTeXQKaiZH', serif`;
+    ctx.font = `400 ${fs}px 'AlimamaDaoLiTiCore', 'LXGWWenKaiGBLiteCore', serif`;
     if (chars.length === 1) {
       ctx.fillText(chars[0], cx, cy);
     } else {
@@ -360,7 +420,7 @@ function drawSealStamp(
     }
   } else {
     const fs = size * 0.34;
-    ctx.font = `600 ${fs}px 'AlimamaDaoLiTi', 'cwTeXQKaiZH', serif`;
+    ctx.font = `400 ${fs}px 'AlimamaDaoLiTiCore', 'LXGWWenKaiGBLiteCore', serif`;
     const grid = [
       [cx + size * 0.19, cy - size * 0.18],
       [cx + size * 0.19, cy + size * 0.2],
@@ -1051,8 +1111,9 @@ export async function renderCoupletCanvas(
     sealText: formatCoupletScript(config.sealText, effectiveScript),
   };
 
+  const combinedText = `${displayConfig.upperLine}${displayConfig.lowerLine}${displayConfig.horizontalScroll}${displayConfig.fuChar}${displayConfig.signatureText}${displayConfig.sealText}`;
   const [, loadedBackdropImg] = await Promise.all([
-    ensureCalligraphyFontsLoaded(config.fontStyle),
+    ensureCalligraphyFontsLoaded(config.fontStyle, combinedText),
     backdropPromise,
   ]);
 
@@ -1259,7 +1320,7 @@ export async function renderCoupletCanvas(
     // Subtle bottom studio colophon
     ctx.save();
     ctx.fillStyle = "rgba(86, 58, 38, 0.78)";
-    ctx.font = "400 22px 'LXGWWenKaiGBLite', 'Kaiti SC', serif";
+    ctx.font = "400 22px 'LXGWWenKaiGBLiteCore', 'Kaiti SC', serif";
     ctx.textAlign = "center";
     ctx.fillText(
       `麦芽糖 · 墨韵对联 · ${fontMeta.name} · ${paper.name} · ${
@@ -1310,8 +1371,9 @@ export async function renderWallpaperCanvas(
     sealText: formatCoupletScript(config.sealText, effectiveScript),
   };
 
+  const combinedText = `${displayConfig.upperLine}${displayConfig.lowerLine}${displayConfig.horizontalScroll}${displayConfig.fuChar}${displayConfig.signatureText}${displayConfig.sealText}`;
   const [, loadedBackdropImg] = await Promise.all([
-    ensureCalligraphyFontsLoaded(config.fontStyle),
+    ensureCalligraphyFontsLoaded(config.fontStyle, combinedText),
     backdropPromise,
   ]);
 
@@ -1430,7 +1492,7 @@ export async function renderWallpaperCanvas(
   ctx.fillStyle = isLightScene
     ? "rgba(82, 56, 36, 0.72)"
     : "rgba(250, 240, 224, 0.76)";
-  ctx.font = "400 22px 'LXGWWenKaiGBLite', 'Kaiti SC', serif";
+  ctx.font = "400 22px 'LXGWWenKaiGBLiteCore', 'Kaiti SC', serif";
   ctx.textAlign = "center";
   ctx.fillText("麦芽糖 · 墨韵对联", width / 2, height - 88);
   ctx.restore();

@@ -53,6 +53,13 @@ export default function RootLayout({
           href="/images/door-jiangnan-snow.webp"
           fetchPriority="high"
         />
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/LXGWWenKaiGBLite-core.woff2"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="min-h-full flex flex-col selection:bg-[#B31B1B]/15 selection:text-[#8E1515]">
         {children}

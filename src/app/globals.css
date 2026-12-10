@@ -1,6 +1,30 @@
 @import "tailwindcss";
 
 @font-face {
+  font-family: "AlimamaDaoLiTiCore";
+  src: url("/fonts/AlimamaDaoLiTi-core.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LXGWWenKaiGBLiteCore";
+  src: url("/fonts/LXGWWenKaiGBLite-core.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MaShanZhengCore";
+  src: url("/fonts/MaShanZheng-core.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "AlimamaDaoLiTi";
   src: url("/fonts/AlimamaDaoLiTi.woff2") format("woff2");
   font-weight: 100 900;
@@ -27,10 +51,10 @@
 :root {
   --background: #f8f3ea;
   --foreground: #1f1a17;
-  --font-lishu: "AlimamaDaoLiTi";
-  --font-kaishu: "LXGWWenKaiGBLite";
-  --font-wenkai: "LXGWWenKaiGBLite";
-  --font-maobi: "MaShanZheng";
+  --font-lishu: "AlimamaDaoLiTiCore", "AlimamaDaoLiTi";
+  --font-kaishu: "LXGWWenKaiGBLiteCore", "LXGWWenKaiGBLite";
+  --font-wenkai: "LXGWWenKaiGBLiteCore", "LXGWWenKaiGBLite";
+  --font-maobi: "MaShanZhengCore", "MaShanZheng";
 
   --hero-title: #221a15;
   --hero-muted: #82715f;
@@ -66,7 +90,7 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: "LXGWWenKaiGBLite", "PingFang SC", "Hiragino Sans GB",
+  font-family: "LXGWWenKaiGBLiteCore", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", sans-serif;
 }
 

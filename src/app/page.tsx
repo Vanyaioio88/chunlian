@@ -45,7 +45,7 @@ export default function StudioHomePage() {
             <h2
               className="text-[26px] leading-tight tracking-wide sm:text-[34px]"
               style={{
-                fontFamily: "'MaShanZheng', 'Kaiti SC', 'STKaiti', serif",
+                fontFamily: "'MaShanZhengCore', 'Kaiti SC', 'STKaiti', serif",
                 color: "#B31B1B",
               }}
             >
