@@ -1,15 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CoupletEditor } from "@/components/CoupletEditor";
 import { CoupletPreview } from "@/components/CoupletPreview";
 import { Navbar } from "@/components/Navbar";
 import { DEFAULT_COUPLET_CONFIG } from "@/data/couplets";
-import type { CoupletConfig, PreviewSceneMode } from "@/types/chunlian";
+import { parseShareParams } from "@/lib/chinese-script";
+import type {
+  CoupletConfig,
+  DoorSceneVariant,
+  PreviewSceneMode,
+  PrintSheetVariant,
+} from "@/types/chunlian";
 
 export default function StudioHomePage() {
   const [config, setConfig] = useState<CoupletConfig>(DEFAULT_COUPLET_CONFIG);
   const [sceneMode, setSceneMode] = useState<PreviewSceneMode>("door-scene");
+  const [doorVariant, setDoorVariant] =
+    useState<DoorSceneVariant>("jiangnan-snow");
+  const [printVariant, setPrintVariant] =
+    useState<PrintSheetVariant>("qingming");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const shared = parseShareParams(window.location.search);
+    if (!shared) return;
+    if (shared.config) setConfig(shared.config);
+    if (shared.sceneMode) setSceneMode(shared.sceneMode);
+    if (shared.doorVariant) setDoorVariant(shared.doorVariant);
+    if (shared.printVariant) setPrintVariant(shared.printVariant);
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,6 +77,10 @@ export default function StudioHomePage() {
           onConfigChange={setConfig}
           sceneMode={sceneMode}
           onSceneModeChange={setSceneMode}
+          doorVariant={doorVariant}
+          onDoorVariantChange={setDoorVariant}
+          printVariant={printVariant}
+          onPrintVariantChange={setPrintVariant}
         />
 
         {/* Progressive-Disclosure Customizer */}

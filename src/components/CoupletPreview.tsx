@@ -8,7 +8,9 @@ import {
   FileImage,
   Loader2,
   MousePointerClick,
+  Share2,
   Shuffle,
+  Smartphone,
   X,
 } from "lucide-react";
 import {
@@ -19,9 +21,15 @@ import {
   PAPER_STYLE_OPTIONS,
 } from "@/data/couplets";
 import {
+  buildShareUrl,
+  copyTextToClipboard,
+  shouldUseLongPressSaveModal,
+} from "@/lib/chinese-script";
+import {
   getCoupletHotspots,
   preloadSceneBackdrops,
   renderCoupletCanvas,
+  renderWallpaperCanvas,
   type CoupletRegionId,
 } from "@/lib/couplet-canvas";
 import type {
@@ -40,10 +48,10 @@ const DOOR_SCENE_OPTIONS: {
   {
     id: "jiangnan-snow",
     label: "江南瑞雪",
-    bgImage: "/images/door-jiangnan-snow.jpg",
+    bgImage: "/images/door-jiangnan-snow.webp",
   },
-  { id: "palace", label: "故宫朱门", bgImage: "/images/door-palace.jpg" },
-  { id: "courtyard", label: "四合院暖灯", bgImage: "/images/door-courtyard.jpg" },
+  { id: "palace", label: "故宫朱门", bgImage: "/images/door-palace.webp" },
+  { id: "courtyard", label: "四合院暖灯", bgImage: "/images/door-courtyard.webp" },
 ];
 
 const PRINT_SHEET_OPTIONS: {
@@ -54,13 +62,13 @@ const PRINT_SHEET_OPTIONS: {
   {
     id: "qingming",
     label: "清明上河",
-    bgImage: "/images/print-sheet-qingming.jpg",
+    bgImage: "/images/print-sheet-qingming.webp",
   },
-  { id: "brocade", label: "祥云绫裱", bgImage: "/images/print-sheet-bg.jpg" },
+  { id: "brocade", label: "祥云绫裱", bgImage: "/images/print-sheet-bg.webp" },
   {
     id: "shanshui",
     label: "水墨山水",
-    bgImage: "/images/print-sheet-shanshui.jpg",
+    bgImage: "/images/print-sheet-shanshui.webp",
   },
 ];
 
@@ -103,6 +111,10 @@ interface CoupletPreviewProps {
   onConfigChange: (next: CoupletConfig) => void;
   sceneMode: PreviewSceneMode;
   onSceneModeChange: (mode: PreviewSceneMode) => void;
+  doorVariant: DoorSceneVariant;
+  onDoorVariantChange: (variant: DoorSceneVariant) => void;
+  printVariant: PrintSheetVariant;
+  onPrintVariantChange: (variant: PrintSheetVariant) => void;
 }
 
 const REGION_META: Record<
@@ -140,6 +152,10 @@ export function CoupletPreview({
   onConfigChange,
   sceneMode,
   onSceneModeChange,
+  doorVariant,
+  onDoorVariantChange,
+  printVariant,
+  onPrintVariantChange,
 }: CoupletPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -148,10 +164,13 @@ export function CoupletPreview({
   const [activeRegion, setActiveRegion] = useState<CoupletRegionId | null>(
     null
   );
-  const [doorVariant, setDoorVariant] =
-    useState<DoorSceneVariant>("jiangnan-snow");
-  const [printVariant, setPrintVariant] =
-    useState<PrintSheetVariant>("qingming");
+  const [shareCopied, setShareCopied] = useState(false);
+  const [exportingWallpaper, setExportingWallpaper] = useState(false);
+  const [saveModal, setSaveModal] = useState<{
+    dataUrl: string;
+    filename: string;
+    title: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,21 +220,18 @@ export function CoupletPreview({
   }, [activeRegion]);
 
   useEffect(() => {
-    if (!activeRegion) return;
+    if (!activeRegion && !saveModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setActiveRegion(null);
+        setSaveModal(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeRegion]);
+  }, [activeRegion, saveModal]);
 
-  const handleDownload = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dataUrl = canvas.toDataURL("image/png");
-    const link = document.createElement("a");
+  const getExportMeta = () => {
     const safeTitle = (config.horizontalScroll || "春联")
       .trim()
       .replace(/\s+/g, "");
@@ -225,9 +241,72 @@ export function CoupletPreview({
           "门扉实景")
         : (PRINT_SHEET_OPTIONS.find((opt) => opt.id === printVariant)?.label ??
           "高清平铺");
-    link.download = `麦芽糖春联-${safeTitle}-${variantLabel}.png`;
+    return { safeTitle, variantLabel };
+  };
+
+  const triggerSaveOrModal = (
+    dataUrl: string,
+    filename: string,
+    title: string
+  ) => {
+    if (shouldUseLongPressSaveModal()) {
+      setSaveModal({ dataUrl, filename, title });
+      return;
+    }
+    const link = document.createElement("a");
+    link.download = filename;
     link.href = dataUrl;
     link.click();
+  };
+
+  const handleDownload = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL("image/png");
+    const { safeTitle, variantLabel } = getExportMeta();
+    triggerSaveOrModal(
+      dataUrl,
+      `麦芽糖春联-${safeTitle}-${variantLabel}.png`,
+      "长按下方高清图保存到相册"
+    );
+  };
+
+  const handleDownloadWallpaper = async () => {
+    if (exportingWallpaper) return;
+    setExportingWallpaper(true);
+    try {
+      const offscreen = document.createElement("canvas");
+      await renderWallpaperCanvas(
+        offscreen,
+        config,
+        sceneMode,
+        doorVariant,
+        printVariant
+      );
+      const dataUrl = offscreen.toDataURL("image/png");
+      const { safeTitle, variantLabel } = getExportMeta();
+      triggerSaveOrModal(
+        dataUrl,
+        `麦芽糖春联壁纸-${safeTitle}-${variantLabel}-9x16.png`,
+        "9:16 手机锁屏壁纸 · 长按保存到相册"
+      );
+    } finally {
+      setExportingWallpaper(false);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    const url = buildShareUrl({
+      config,
+      sceneMode,
+      doorVariant,
+      printVariant,
+    });
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2200);
+    }
   };
 
 
@@ -346,7 +425,7 @@ export function CoupletPreview({
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setDoorVariant(opt.id)}
+                  onClick={() => onDoorVariantChange(opt.id)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
                     doorVariant === opt.id
                       ? "bg-[#2E1A14] text-[#FAF5EC] shadow-xs"
@@ -363,7 +442,7 @@ export function CoupletPreview({
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setPrintVariant(opt.id)}
+                  onClick={() => onPrintVariantChange(opt.id)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
                     printVariant === opt.id
                       ? "bg-[#2E1A14] text-[#FAF5EC] shadow-xs"
@@ -468,9 +547,9 @@ export function CoupletPreview({
               backgroundImage: `url("${
                 sceneMode === "door-scene"
                   ? (DOOR_SCENE_OPTIONS.find((opt) => opt.id === doorVariant)
-                      ?.bgImage ?? "/images/door-palace.jpg")
+                      ?.bgImage ?? "/images/door-jiangnan-snow.webp")
                   : (PRINT_SHEET_OPTIONS.find((opt) => opt.id === printVariant)
-                      ?.bgImage ?? "/images/print-sheet-bg.jpg")
+                      ?.bgImage ?? "/images/print-sheet-qingming.webp")
               }")`,
             }}
           />
@@ -875,8 +954,40 @@ export function CoupletPreview({
         </div>
       </div>
 
-      {/* Primary Action */}
-      <div className="mt-3 flex items-center justify-end">
+      {/* Primary Actions: Share Link + 9:16 Wallpaper + HD Save */}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DFD1BC] bg-white/95 px-4 py-2.5 text-sm font-medium text-[#4A3B31] shadow-2xs transition-colors hover:border-[#B31B1B]/40 hover:text-[#B31B1B]"
+          >
+            {shareCopied ? (
+              <>
+                <Check className="h-4 w-4 text-[#B31B1B]" />
+                <span className="text-[#B31B1B]">已复制链接</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4" />
+                <span>分享链接</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={exportingWallpaper}
+            onClick={handleDownloadWallpaper}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D4B684] bg-[#FAF4E8] px-4 py-2.5 text-sm font-medium text-[#5C3A20] shadow-2xs transition-colors hover:border-[#B31B1B]/45 hover:bg-[#F5EBD7] disabled:opacity-60"
+          >
+            {exportingWallpaper ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#B31B1B]" />
+            ) : (
+              <Smartphone className="h-4 w-4 text-[#B31B1B]" />
+            )}
+            <span>手机壁纸</span>
+          </button>
+        </div>
         <button
           type="button"
           onClick={handleDownload}
@@ -886,6 +997,68 @@ export function CoupletPreview({
           <span>保存高清图片</span>
         </button>
       </div>
+
+      {/* WeChat / iOS Long-Press Save Modal */}
+      {saveModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={saveModal.title}
+          onClick={() => setSaveModal(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90vh] w-full max-w-sm flex-col items-center rounded-2xl border border-[#DFCBB0] bg-[#FFFDF9] p-4 shadow-2xl"
+          >
+            <div className="mb-3 flex w-full items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[#2E241E]">
+                {saveModal.title}
+              </p>
+              <button
+                type="button"
+                aria-label="关闭保存弹窗"
+                onClick={() => setSaveModal(null)}
+                className="rounded-lg p-1 text-[#7D6E62] hover:bg-[#EFE5D4] hover:text-[#1F1A17]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex w-full items-center justify-center overflow-hidden rounded-xl bg-[#F4ECE0]/80 p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={saveModal.dataUrl}
+                alt={saveModal.title}
+                style={{ WebkitTouchCallout: "default" }}
+                className="max-h-[62vh] w-auto max-w-full select-auto rounded-lg shadow-md"
+              />
+            </div>
+
+            <p className="mt-2.5 text-center text-xs text-[#7A6A5D]">
+              微信或手机端请<span className="font-semibold text-[#B31B1B]">长按上方图片</span>选择「保存到手机」
+            </p>
+
+            <div className="mt-3 flex w-full items-center justify-between gap-2">
+              <a
+                href={saveModal.dataUrl}
+                download={saveModal.filename}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#DFD1BC] bg-white py-2 text-xs font-medium text-[#5A4B3F] hover:border-[#B31B1B]/40 hover:text-[#B31B1B]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>直接下载</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setSaveModal(null)}
+                className="flex-1 rounded-xl bg-[#1F1A17] py-2 text-xs font-medium text-[#FAF5EC] hover:bg-[#3A302B]"
+              >
+                完成
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

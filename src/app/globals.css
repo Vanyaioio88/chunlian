@@ -2,7 +2,7 @@
 
 @font-face {
   font-family: "AlimamaDaoLiTi";
-  src: url("/fonts/AlimamaDaoLiTi.ttf") format("truetype");
+  src: url("/fonts/AlimamaDaoLiTi.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "LXGWWenKaiGBLite";
-  src: url("/fonts/LXGWWenKaiGBLite-Regular.ttf") format("truetype");
+  src: url("/fonts/LXGWWenKaiGBLite-Regular.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -18,7 +18,7 @@
 
 @font-face {
   font-family: "MaShanZheng";
-  src: url("/fonts/MaShanZheng-Regular.ttf") format("truetype");
+  src: url("/fonts/MaShanZheng-Regular.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -60,7 +60,7 @@ body {
       rgba(248, 243, 234, 0.14) 55%,
       rgba(244, 235, 221, 0.2) 100%
     ),
-    url("/images/homepage-bg.jpg");
+    url("/images/homepage-bg.webp");
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;

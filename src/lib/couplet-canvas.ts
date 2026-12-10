@@ -29,9 +29,9 @@ function mulberry32(seed: number) {
 const loadedFontPromises = new Map<string, Promise<void>>();
 
 const LOCAL_FONT_URLS: Record<string, string> = {
-  AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.ttf",
-  MaShanZheng: "/fonts/MaShanZheng-Regular.ttf",
-  LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.ttf",
+  AlimamaDaoLiTi: "/fonts/AlimamaDaoLiTi.woff2",
+  MaShanZheng: "/fonts/MaShanZheng-Regular.woff2",
+  LXGWWenKaiGBLite: "/fonts/LXGWWenKaiGBLite-Regular.woff2",
 };
 
 async function loadLocalFontOnce(family: string): Promise<void> {
@@ -933,15 +933,15 @@ export function getCoupletHotspots(
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 const DOOR_SCENE_BASE_PATHS: Record<DoorSceneVariant, string[]> = {
-  palace: ["/images/door-palace.jpg"],
-  "jiangnan-snow": ["/images/door-jiangnan-snow.jpg"],
-  courtyard: ["/images/door-courtyard.jpg"],
+  palace: ["/images/door-palace.webp"],
+  "jiangnan-snow": ["/images/door-jiangnan-snow.webp"],
+  courtyard: ["/images/door-courtyard.webp"],
 };
 
 const PRINT_SHEET_BG_PATHS: Record<PrintSheetVariant, string[]> = {
-  brocade: ["/images/print-sheet-bg.jpg"],
-  shanshui: ["/images/print-sheet-shanshui.jpg"],
-  qingming: ["/images/print-sheet-qingming.jpg"],
+  brocade: ["/images/print-sheet-bg.webp"],
+  shanshui: ["/images/print-sheet-shanshui.webp"],
+  qingming: ["/images/print-sheet-qingming.webp"],
 };
 
 export function preloadSceneBackdrops(): void {
@@ -1270,4 +1270,168 @@ export async function renderCoupletCanvas(
     );
     ctx.restore();
   }
+}
+
+export async function renderWallpaperCanvas(
+  canvas: HTMLCanvasElement,
+  config: CoupletConfig,
+  mode: PreviewSceneMode,
+  doorVariant: DoorSceneVariant = "jiangnan-snow",
+  printVariant: PrintSheetVariant = "qingming"
+): Promise<void> {
+  const backdropPromise =
+    mode === "door-scene"
+      ? loadCachedBackdrop(
+          `door-${doorVariant}`,
+          DOOR_SCENE_BASE_PATHS[doorVariant]
+        )
+      : loadCachedBackdrop(
+          `print-sheet-${printVariant}`,
+          PRINT_SHEET_BG_PATHS[printVariant]
+        );
+
+  const isSimplifiedOnlyFont =
+    config.fontStyle === "cao-quan" || config.fontStyle === "xing-shu";
+  const effectiveScript: ScriptVariant = isSimplifiedOnlyFont
+    ? "simplified"
+    : (config.scriptVariant ?? "traditional");
+
+  const displayConfig: CoupletConfig = {
+    ...config,
+    scriptVariant: effectiveScript,
+    upperLine: formatCoupletScript(config.upperLine, effectiveScript),
+    lowerLine: formatCoupletScript(config.lowerLine, effectiveScript),
+    horizontalScroll: formatCoupletScript(
+      config.horizontalScroll,
+      effectiveScript
+    ),
+    fuChar: formatCoupletScript(config.fuChar, effectiveScript),
+    signatureText: formatCoupletScript(config.signatureText, effectiveScript),
+    sealText: formatCoupletScript(config.sealText, effectiveScript),
+  };
+
+  const [, loadedBackdropImg] = await Promise.all([
+    ensureCalligraphyFontsLoaded(config.fontStyle),
+    backdropPromise,
+  ]);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const fontMeta = getFontMeta(config.fontStyle);
+  const paper = getPaperMeta(config.paperStyle);
+  const ink = getInkMeta(config.inkColor);
+
+  // 9:16 手机高清锁屏壁纸 (1080 x 1920)，顶部留出约 23% 锁屏时钟安全区
+  const width = 1080;
+  const height = 1920;
+  canvas.width = width;
+  canvas.height = height;
+
+  if (loadedBackdropImg) {
+    drawCoverImage(ctx, loadedBackdropImg, width, height);
+  } else if (mode === "door-scene") {
+    drawDoorBackdrop(ctx, width, height);
+  } else {
+    const matGrad = ctx.createLinearGradient(0, 0, 0, height);
+    matGrad.addColorStop(0, "#FAF4EA");
+    matGrad.addColorStop(1, "#EFE5D5");
+    ctx.fillStyle = matGrad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // 顶部柔光渐变，确保手机锁屏时间与日期清晰可读
+  const isLightScene =
+    (mode === "door-scene" && doorVariant === "jiangnan-snow") ||
+    mode === "print-sheet";
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 500);
+  if (isLightScene) {
+    topScrim.addColorStop(0, "rgba(248, 243, 234, 0.56)");
+    topScrim.addColorStop(0.65, "rgba(248, 243, 234, 0.16)");
+    topScrim.addColorStop(1, "rgba(248, 243, 234, 0)");
+  } else {
+    topScrim.addColorStop(0, "rgba(16, 8, 5, 0.58)");
+    topScrim.addColorStop(0.65, "rgba(16, 8, 5, 0.18)");
+    topScrim.addColorStop(1, "rgba(16, 8, 5, 0)");
+  }
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, width, 500);
+
+  // 横批位于锁屏时间区下方
+  const hpW = 480;
+  const hpH = 126;
+  drawHorizontalScroll(
+    ctx,
+    (width - hpW) / 2,
+    445,
+    hpW,
+    hpH,
+    displayConfig.horizontalScroll,
+    displayConfig,
+    paper,
+    ink,
+    fontMeta
+  );
+
+  // 上下联对称排布
+  const scrollW = 152;
+  const scrollH = 1040;
+  const scrollY = 620;
+  const leftX = 68;
+  const rightX = width - 68 - scrollW;
+  const isTraditional = displayConfig.layoutDirection === "traditional";
+  const upperX = isTraditional ? rightX : leftX;
+  const lowerX = isTraditional ? leftX : rightX;
+
+  drawVerticalCoupletScroll(
+    ctx,
+    upperX,
+    scrollY,
+    scrollW,
+    scrollH,
+    displayConfig.upperLine,
+    displayConfig,
+    paper,
+    ink,
+    fontMeta,
+    false,
+    101
+  );
+
+  drawVerticalCoupletScroll(
+    ctx,
+    lowerX,
+    scrollY,
+    scrollW,
+    scrollH,
+    displayConfig.lowerLine,
+    displayConfig,
+    paper,
+    ink,
+    fontMeta,
+    true,
+    202
+  );
+
+  // 中央斗方福字
+  drawFuDiamond(
+    ctx,
+    width / 2,
+    1095,
+    212,
+    displayConfig,
+    paper,
+    ink,
+    fontMeta
+  );
+
+  // 底部淡雅落款
+  ctx.save();
+  ctx.fillStyle = isLightScene
+    ? "rgba(82, 56, 36, 0.72)"
+    : "rgba(250, 240, 224, 0.76)";
+  ctx.font = "400 22px 'LXGWWenKaiGBLite', 'Kaiti SC', serif";
+  ctx.textAlign = "center";
+  ctx.fillText("麦芽糖 · 墨韵对联", width / 2, height - 88);
+  ctx.restore();
 }
